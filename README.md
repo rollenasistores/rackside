@@ -1,0 +1,139 @@
+# Rackside
+
+A native macOS app for looking after Linux servers over SSH.
+
+Nothing is installed on the server. Rackside logs in over SSH, runs ordinary commands (`ps`, `systemctl`, `docker`, `df`) and shows the results as an interface.
+
+## Features
+
+- **Overview**: CPU, memory, swap, network and disk usage with live charts, plus OS, kernel, uptime and load.
+- **Processes**: sortable, searchable list; quit or force quit.
+- **Services**: systemd units with state and start-at-boot; start, stop, restart, enable, disable, read the journal.
+- **Docker**: containers with CPU and memory, images, volumes and networks; create a container from an image, start, stop, restart, remove, read logs.
+- **Files**: browse over SFTP, upload and download files or whole folders with their permissions (drag and drop works), rename, delete, and edit text files in place.
+- **Terminal**: tabbed shells on the same connection.
+- **Logs**: the systemd journal by level, or any log file under `/var/log`, with live follow and filtering.
+- **Ports**: listening ports with the process behind each one and whether other machines can reach it, plus open connections.
+- **Cron jobs**: add, edit, pause and delete scheduled jobs for the login user or root, with schedules explained in plain words. Comments and variables in the crontab are left as they are. Jobs in `/etc/crontab` and `/etc/cron.d` are listed for reference.
+- **Users**: create, edit, lock and delete users, set passwords, manage group membership, create and delete groups.
+- **Packages**: installed packages and available updates with APT (Debian, Ubuntu) or DNF (AlmaLinux, Rocky, Fedora); refresh, upgrade, search, install, remove.
+- **Servers**: organised in groups, searchable by name, host, group or tag. Connections that drop are retried automatically.
+- **Connections**: Ed25519, ECDSA and RSA keys or a password; servers behind a jump host; new servers can be filled in from `~/.ssh/config`.
+- **Accounts**: two servers without an account, no limit after signing in with a free one. See [Accounts](#accounts).
+
+## Requirements
+
+- macOS 15 or later. Developed and tested on Apple Silicon.
+- Xcode to build (developed with Xcode 27).
+- A Linux server reachable over SSH. Services and the journal need systemd, Docker needs the `docker` CLI, Ports needs `ss` (iproute2), and Packages needs APT or DNF.
+
+## Build and run
+
+```sh
+./scripts/build-app.sh      # produces build/Rackside.app
+open build/Rackside.app
+```
+
+While developing, `swift run Rackside` also works. Set `RACKSIDE_DATA_DIR=/some/folder` to keep a development run away from your real server list.
+
+## Accounts
+
+Without an account the app holds two servers. Signing in removes the limit. The app opens the website, you sign in or register there, and the website hands the sign-in back to the app through the `rackside://` URL scheme. The code it passes is single-use, expires after five minutes, and only works together with a secret that never left the app.
+
+The limit is checked in the app, and the app is open source, so it is a nudge to register and not a lock: anyone who builds the app themselves can change it. Nothing that matters is kept on the service.
+
+The account service is the `backend` (Laravel) and `web` (Next.js) folders. A build of the app talks to the site named by `RACKSIDE_WEB_URL` when `scripts/build-app.sh` runs; the same variable overrides it at run time.
+
+### Run the website and API locally
+
+```sh
+cd backend && composer install && cp .env.example .env && php artisan key:generate
+touch database/database.sqlite && php artisan migrate
+php artisan serve --port=8090
+
+cd web && npm install
+API_URL=http://127.0.0.1:8090 npm run dev          # http://localhost:3000
+
+RACKSIDE_WEB_URL=http://localhost:3000 swift run Rackside
+```
+
+### Deploy
+
+`deploy/docker-compose.yml` runs both on one machine and publishes the website on `127.0.0.1`. Put a reverse proxy with TLS in front of it.
+
+```sh
+cp deploy/.env.example deploy/.env      # set SITE_URL and APP_KEY
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+```
+
+Server limits are set with `RACKSIDE_GUEST_SERVER_LIMIT` and `RACKSIDE_ACCOUNT_SERVER_LIMIT` (unset means no limit) on the API.
+
+## Security
+
+- Passwords and key passphrases are stored in the macOS Keychain. The server list (host, port, user, key *path*, tags) is a JSON file in `~/Library/Application Support/Rackside`.
+- Host keys are trusted on first use: the first connection shows the server's SHA256 fingerprint and asks. If the key later changes, Rackside refuses to connect until you accept the new one.
+- Actions that need root run through `sudo` when you are not logged in as root. With password login, the same password answers sudo and is sent over the command's standard input, so it never appears in a process list. With key login, sudo must not ask for a password.
+- A new user password, and an edited crontab, reach the server as a short-lived file in your home folder that only you can read; it is removed as soon as the command has used it.
+- Rackside connects to your servers and, for sign-in, to the account service. The account service learns your name, email and the name of your Mac. It is never sent your servers, keys or passwords.
+- A host key trusted for a server behind a jump host is trusted for that route only.
+
+## Known limits
+
+- Private keys must be in OpenSSH format (`-----BEGIN OPENSSH PRIVATE KEY-----`). `ssh-agent` and hardware keys are not supported. RSA login can be refused by servers that have disabled the old `ssh-rsa` signature; use Ed25519 or ECDSA.
+- From `~/.ssh/config`, only `HostName`, `User`, `Port`, `IdentityFile` and `ProxyJump` are read, and only when you import a host into a new server. `Include` and `Match` are not followed.
+- A failed connection attempt is only closed by the server when its login grace time ends. Many failed attempts in a row can make sshd refuse new connections for a couple of minutes.
+- The file editor opens UTF-8 text files up to 512 KB.
+- System cron jobs (`/etc/crontab`, `/etc/cron.d`) are read-only; edit those files in Files.
+- Package operations show their output when they finish, not line by line.
+- Tested against Ubuntu 24.04, and Packages also against Rocky Linux 9. Other distributions should work but are not covered by tests.
+- Builds are signed ad hoc. To hand the app to other people without a Gatekeeper warning it must be signed with a Developer ID certificate and notarised.
+
+## Project layout
+
+| Path | What it holds |
+| --- | --- |
+| `Sources/RacksideCore` | Models, the remote commands, and parsers for their output. No UI or networking. |
+| `Resources`, `scripts/make-icon.swift` | The app icon and the script that draws it. |
+| `Sources/Rackside/Services` | Account sign-in, SSH connection (commands, sudo, SFTP, shell), Keychain, known hosts, session state. |
+| `Sources/Rackside/Views` | SwiftUI screens. |
+| `Tests/RacksideCoreTests` | Parser tests. Run anywhere. |
+| `Tests/RacksideLiveTests` | Tests against a real server. Skipped unless `RACKSIDE_LIVE=1`. |
+| `dev/test-server` | A disposable Ubuntu container with sshd, systemd and the Docker CLI. |
+| `backend` | The account API: Laravel, Sanctum tokens, SQLite by default. |
+| `web` | The website: Next.js. It also passes `/api` on to the backend, so one domain serves both. |
+| `deploy` | Docker Compose for the website and API. |
+
+## Tests
+
+```sh
+swift test                                  # parser tests only
+```
+
+To run everything, start the test server and point the tests at two keys (one without a passphrase, one with the passphrase `secret pass`):
+
+```sh
+ssh-keygen -t ed25519 -N '' -f /tmp/rackside-key
+ssh-keygen -t ed25519 -N 'secret pass' -f /tmp/rackside-key-enc
+cat /tmp/rackside-key.pub /tmp/rackside-key-enc.pub > /tmp/rackside-authorized
+./dev/test-server/run.sh /tmp/rackside-authorized
+
+RACKSIDE_LIVE=1 RACKSIDE_DATA_DIR=/tmp/rackside-data \
+RACKSIDE_TEST_KEY=/tmp/rackside-key RACKSIDE_TEST_ENCRYPTED_KEY=/tmp/rackside-key-enc \
+swift test
+
+docker rm -f rackside-test-server
+```
+
+More tests run when their variables are set: `RACKSIDE_TEST_KEYS_DIR` (a folder with `id_ecdsa256`, `id_ecdsa384`, `id_ecdsa521` and `id_ecdsa_enc`, authorised for root, for ECDSA keys and jump hosts), `RACKSIDE_TEST_DNF_PORT` (an sshd on a DNF distribution that accepts the test key for root), and `RACKSIDE_ACCOUNT_LIVE=1` with `RACKSIDE_WEB_URL` (a running website and API, for sign-in).
+
+The API has its own tests: `cd backend && php artisan test`.
+
+The test server is privileged and is given your machine's Docker socket so the Docker screen has something to show. It listens on `127.0.0.1:2222` only and has well-known passwords; remove it when you are done.
+
+## Built with
+
+[Citadel](https://github.com/orlandos-nl/Citadel) for SSH and SFTP, [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) for the terminal, and [Laravel](https://laravel.com) and [Next.js](https://nextjs.org) for the account service.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

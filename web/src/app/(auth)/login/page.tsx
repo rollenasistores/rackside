@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { AccountForm } from "@/components/form";
+import { Card } from "@/components/shell";
+import { login } from "@/lib/actions";
+import { safeNext } from "@/lib/api";
+
+export const metadata: Metadata = { title: "Sign in" };
+
+async function Form({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const next = safeNext((await searchParams).next);
+  return (
+    <>
+      <AccountForm
+        action={login}
+        next={next}
+        submit="Sign in"
+        fields={[
+          { name: "email", label: "Email", type: "email", autoComplete: "email" },
+          { name: "password", label: "Password", type: "password", autoComplete: "current-password" },
+        ]}
+      />
+      <p className="mt-6 text-sm text-muted">
+        New here?{" "}
+        <Link href={{ pathname: "/register", query: { next } }} className="text-foreground underline underline-offset-4">
+          Create an account
+        </Link>
+      </p>
+    </>
+  );
+}
+
+export default function LoginPage(props: { searchParams: Promise<{ next?: string }> }) {
+  return (
+    <Card title="Sign in">
+      <Suspense>
+        <Form searchParams={props.searchParams} />
+      </Suspense>
+    </Card>
+  );
+}

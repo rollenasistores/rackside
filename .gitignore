@@ -1,0 +1,9 @@
+.build/
+build/
+.swiftpm/
+.DS_Store
+*.xcodeproj
+xcuserdata/
+
+# Deployment secrets
+deploy/.env

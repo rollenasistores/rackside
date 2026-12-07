@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --surface: #f6f7f8;
+  --foreground: #14171a;
+  --muted: #5d6670;
+  --line: #e3e6ea;
+  --accent: #1f7a4d;
+  --danger: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #101214;
+    --surface: #181b1e;
+    --foreground: #eceef0;
+    --muted: #98a1ab;
+    --line: #2a2f34;
+    --accent: #4cc38a;
+    --danger: #ff8a80;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+@layer components {
+  .input {
+    @apply h-10 rounded-md border border-line bg-background px-3 text-[15px] outline-none transition-colors;
+    @apply focus-visible:border-foreground aria-[invalid=true]:border-danger;
+  }
+  .button-primary {
+    @apply inline-flex h-10 items-center justify-center rounded-md bg-foreground px-4 text-sm font-medium text-background transition-opacity;
+    @apply hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+  }
+  .button-secondary {
+    @apply inline-flex h-10 items-center justify-center rounded-md border border-line px-4 text-sm font-medium transition-colors;
+    @apply hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+  }
+}
