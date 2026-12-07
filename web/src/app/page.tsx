@@ -233,39 +233,63 @@ function Tick({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The repository's numbers, read from GitHub at most once an hour. Shows nothing if GitHub does not answer. */
-async function repoStats(): Promise<{ stars: number; forks: number; issues: number } | null> {
+/** The repository's numbers, read from GitHub at most once an hour. Null if GitHub does not answer. */
+async function repoStats(): Promise<{ stars: number; forks: number; downloads: number } | null> {
   "use cache";
   cacheLife("hours");
   const match = site.repo.match(/github\.com\/([^/]+\/[^/]+)/);
   if (!match) return null;
+  const headers = { Accept: "application/vnd.github+json" };
   try {
-    const response = await fetch(`https://api.github.com/repos/${match[1]}`, {
-      headers: { Accept: "application/vnd.github+json" },
-    });
-    if (!response.ok) return null;
-    const repo = await response.json();
-    return { stars: repo.stargazers_count ?? 0, forks: repo.forks_count ?? 0, issues: repo.open_issues_count ?? 0 };
+    const [repoResponse, releasesResponse] = await Promise.all([
+      fetch(`https://api.github.com/repos/${match[1]}`, { headers }),
+      fetch(`https://api.github.com/repos/${match[1]}/releases?per_page=100`, { headers }),
+    ]);
+    if (!repoResponse.ok || !releasesResponse.ok) return null;
+    const repo = await repoResponse.json();
+    const releases: { assets?: { download_count?: number }[] }[] = await releasesResponse.json();
+    // Every file of every release: the installer and the zip both count as a download.
+    const downloads = releases
+      .flatMap((release) => release.assets ?? [])
+      .reduce((total, asset) => total + (asset.download_count ?? 0), 0);
+    return { stars: repo.stargazers_count ?? 0, forks: repo.forks_count ?? 0, downloads };
   } catch {
     return null;
   }
 }
 
+const count = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+
+/** "1.2K downloads", next to the download button. */
+async function DownloadCount() {
+  const stats = await repoStats();
+  if (!stats) return null;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-muted">
+      <DownloadIcon size={14} className="text-accent" />
+      <span className="font-medium text-foreground tabular-nums">{count.format(stats.downloads)}</span>
+      {stats.downloads === 1 ? "download" : "downloads"}
+      <span aria-hidden="true" className="text-faint">
+        ·
+      </span>
+    </span>
+  );
+}
+
 async function RepoStats() {
   const stats = await repoStats();
-  // A row of zeroes says nothing; wait until there is something to show.
-  if (!stats || stats.stars === 0) return null;
+  if (!stats) return null;
   const items: [Icon, number, string][] = [
+    [DownloadIcon, stats.downloads, "downloads"],
     [StarIcon, stats.stars, "stars"],
     [RepoForkedIcon, stats.forks, "forks"],
-    [IssueOpenedIcon, stats.issues, "open issues"],
   ];
   return (
     <dl className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
       {items.map(([ItemIcon, value, label]) => (
         <div key={label} className="flex items-center gap-1.5">
           <ItemIcon size={16} className="text-faint" />
-          <dd className="font-medium text-foreground tabular-nums">{value}</dd>
+          <dd className="font-medium text-foreground tabular-nums">{count.format(value)}</dd>
           <dt>{label}</dt>
         </div>
       ))}
@@ -364,7 +388,10 @@ export default function Home() {
                     View the source
                   </a>
                 </div>
-                <p className="mt-4 text-[13px] text-faint">
+                <p className="mt-4 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-faint">
+                  <Suspense fallback={null}>
+                    <DownloadCount />
+                  </Suspense>
                   Free. {site.guestServerLimit} servers without an account, unlimited with one.
                 </p>
               </div>
