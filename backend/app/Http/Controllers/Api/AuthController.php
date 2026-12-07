@@ -37,7 +37,8 @@ class AuthController extends Controller
         ]);
 
         $user = User::where('email', strtolower($data['email']))->first();
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
+        // An account made with GitHub or Google has no password to check.
+        if (! $user || $user->password === null || ! Hash::check($data['password'], $user->password)) {
             // The same answer for an unknown address and a wrong password.
             throw ValidationException::withMessages(['email' => 'The email or password is not correct.']);
         }

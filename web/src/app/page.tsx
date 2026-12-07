@@ -172,7 +172,7 @@ const audiences: { icon: Icon; title: string; text: string }[] = [
 ];
 
 const privacy = {
-  sees: ["Your name and email address", "A password hash", "The names of the Macs you signed in on"],
+  sees: ["Your name and email address", "A password hash, or your GitHub or Google account ID", "The names of the Macs you signed in on"],
   never: ["Your servers, hosts or IP addresses", "Passwords, passphrases or SSH keys", "Commands, files or anything on a server", "Anything at all, if you do not sign in"],
 };
 

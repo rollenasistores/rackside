@@ -28,7 +28,7 @@ export const faq = [
   {
     question: "Is Rackside free?",
     answer:
-      "Yes. Every feature is free. You can manage 2 servers without an account, and an unlimited number with a free account.",
+      "Yes. Every feature is free. You can manage 2 servers without an account, and an unlimited number with a free account, which you can create with an email address, GitHub or Google.",
   },
   {
     question: "Where are my passwords and SSH keys kept?",

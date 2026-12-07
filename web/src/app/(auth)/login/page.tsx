@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AccountForm } from "@/components/form";
+import { ProviderButtons } from "@/components/providers";
 import { Card } from "@/components/shell";
 import { login } from "@/lib/actions";
 import { safeNext } from "@/lib/api";
@@ -12,10 +13,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/login" },
 };
 
-async function Form({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const next = safeNext((await searchParams).next);
+async function Form({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
+  const params = await searchParams;
+  const next = safeNext(params.next);
   return (
     <>
+      <ProviderButtons next={next} error={params.error} />
       <AccountForm
         action={login}
         next={next}
@@ -35,7 +38,7 @@ async function Form({ searchParams }: { searchParams: Promise<{ next?: string }>
   );
 }
 
-export default function LoginPage(props: { searchParams: Promise<{ next?: string }> }) {
+export default function LoginPage(props: { searchParams: Promise<{ next?: string; error?: string }> }) {
   return (
     <Card title="Sign in">
       <Suspense>

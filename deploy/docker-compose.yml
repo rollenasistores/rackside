@@ -15,6 +15,10 @@ services:
       RACKSIDE_SIGNING_KEY: "${RACKSIDE_SIGNING_KEY:?set RACKSIDE_SIGNING_KEY in deploy/.env}"
       TRUSTED_PROXIES: "*"
       RACKSIDE_GUEST_SERVER_LIMIT: ${RACKSIDE_GUEST_SERVER_LIMIT:-2}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     volumes:
       - data:/data
     # The base image checks Caddy's admin port, which is not used here.
