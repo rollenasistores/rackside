@@ -10,6 +10,16 @@ class AccountTest extends TestCase
 {
     use RefreshDatabase;
 
+    private string $publicKey;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $seed = random_bytes(SODIUM_CRYPTO_SIGN_SEEDBYTES);
+        $this->publicKey = sodium_crypto_sign_publickey(sodium_crypto_sign_seed_keypair($seed));
+        config(['rackside.signing_key' => base64_encode($seed)]);
+    }
+
     private function challenge(string $verifier): string
     {
         return rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
@@ -70,11 +80,25 @@ class AccountTest extends TestCase
             'challenge' => $this->challenge($verifier), 'device_name' => 'Ada’s MacBook',
         ])->assertCreated()->json('code');
 
-        $app = $this->postJson('/api/app/token', ['code' => $code, 'verifier' => $verifier])
-            ->assertOk()->assertJsonPath('user.email', 'ada@example.com')->json('token');
+        $response = $this->postJson('/api/app/token', ['code' => $code, 'verifier' => $verifier])
+            ->assertOk()->assertJsonPath('user.email', 'ada@example.com');
+        $app = $response->json('token');
+
+        // The Mac gets its entitlement signed, with an expiry about a month away.
+        $payload = base64_decode($response->json('entitlement.payload'));
+        $signature = base64_decode($response->json('entitlement.signature'));
+        $this->assertTrue(sodium_crypto_sign_verify_detached($signature, $payload, $this->publicKey));
+        $claims = json_decode($payload, true);
+        $this->assertSame('ada@example.com', $claims['email']);
+        $this->assertNull($claims['server_limit']);
+        $this->assertEqualsWithDelta(now()->addDays(30)->timestamp, $claims['expires_at'], 5);
 
         $this->app['auth']->forgetGuards();
-        $this->withToken($app)->getJson('/api/me')->assertOk();
+        $this->withToken($app)->getJson('/api/me')->assertOk()->assertJsonStructure(['entitlement' => ['payload', 'signature']]);
+
+        // The website's own session has no use for one.
+        $this->app['auth']->forgetGuards();
+        $this->withToken($web)->getJson('/api/me')->assertOk()->assertJsonMissingPath('entitlement');
 
         // The code cannot be used a second time.
         $this->postJson('/api/app/token', ['code' => $code, 'verifier' => $verifier])->assertUnprocessable();

@@ -12,6 +12,7 @@ services:
     environment:
       APP_KEY: "${APP_KEY:?set APP_KEY in deploy/.env}"
       APP_URL: ${SITE_URL}
+      RACKSIDE_SIGNING_KEY: "${RACKSIDE_SIGNING_KEY:?set RACKSIDE_SIGNING_KEY in deploy/.env}"
       TRUSTED_PROXIES: "*"
       RACKSIDE_GUEST_SERVER_LIMIT: ${RACKSIDE_GUEST_SERVER_LIMIT:-2}
     volumes:

@@ -10,6 +10,16 @@ return [
         ? null
         : (int) env('RACKSIDE_ACCOUNT_SERVER_LIMIT'),
 
+    /*
+     | The Ed25519 seed (base64, 32 bytes) that signs what an account is entitled to. The Mac app
+     | only believes an entitlement signed with it, so a look-alike service cannot lift the limit.
+     | Create one with `php artisan rackside:keygen`.
+     */
+    'signing_key' => env('RACKSIDE_SIGNING_KEY'),
+
+    // Days a signed entitlement stays valid. The app renews it whenever it is opened.
+    'entitlement_lifetime' => 30,
+
     // The custom URL scheme the Mac app registers, used to hand a sign-in back to it.
     'app_scheme' => 'rackside',
 

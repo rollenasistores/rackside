@@ -40,21 +40,25 @@ While developing, `swift run Rackside` also works. Set `RACKSIDE_DATA_DIR=/some/
 
 Without an account the app holds two servers. Signing in removes the limit. The app opens the website, you sign in or register there, and the website hands the sign-in back to the app through the `rackside://` URL scheme. The code it passes is single-use, expires after five minutes, and only works together with a secret that never left the app.
 
-The limit is checked in the app, and the app is open source, so it is a nudge to register and not a lock: anyone who builds the app themselves can change it. Nothing that matters is kept on the service.
+What an account allows reaches the app as an entitlement signed by the service (Ed25519), valid for 30 days and renewed whenever the app is opened. The app only believes a signature made with the service's key, so editing the app's files, or pointing it at another service, does not lift the limit. Signing a Mac out on the website takes effect the next time the app checks in.
 
-The account service is the `backend` (Laravel) and `web` (Next.js) folders. A build of the app talks to the site named by `RACKSIDE_WEB_URL` when `scripts/build-app.sh` runs; the same variable overrides it at run time.
+The app is open source, so someone who changes the code and builds their own copy can remove the check. The lock holds for the app as it is distributed.
+
+The account service is the `backend` (Laravel) and `web` (Next.js) folders. A build of the app talks to the site named by `RACKSIDE_WEB_URL` when `scripts/build-app.sh` runs; the same variable overrides it at run time. The key the app trusts is in `Sources/Rackside/Services/Account.swift`. To run your own service, create a pair with `php artisan rackside:keygen`, give the API the secret half and put the public half there.
 
 ### Run the website and API locally
 
 ```sh
 cd backend && composer install && cp .env.example .env && php artisan key:generate
+php artisan rackside:keygen                        # put RACKSIDE_SIGNING_KEY in .env
 touch database/database.sqlite && php artisan migrate
 php artisan serve --port=8090
 
 cd web && npm install
 API_URL=http://127.0.0.1:8090 npm run dev          # http://localhost:3000
 
-RACKSIDE_WEB_URL=http://localhost:3000 swift run Rackside
+# Debug builds accept a development key in place of the built-in one.
+RACKSIDE_WEB_URL=http://localhost:3000 RACKSIDE_ENTITLEMENT_KEY=<public key from keygen> swift run Rackside
 ```
 
 ### Deploy
@@ -62,7 +66,7 @@ RACKSIDE_WEB_URL=http://localhost:3000 swift run Rackside
 `deploy/docker-compose.yml` runs both on one machine and publishes the website on `127.0.0.1`. Put a reverse proxy with TLS in front of it.
 
 ```sh
-cp deploy/.env.example deploy/.env      # set SITE_URL and APP_KEY
+cp deploy/.env.example deploy/.env      # set SITE_URL, APP_KEY and RACKSIDE_SIGNING_KEY
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 ```
 
@@ -124,7 +128,7 @@ swift test
 docker rm -f rackside-test-server
 ```
 
-More tests run when their variables are set: `RACKSIDE_TEST_KEYS_DIR` (a folder with `id_ecdsa256`, `id_ecdsa384`, `id_ecdsa521` and `id_ecdsa_enc`, authorised for root, for ECDSA keys and jump hosts), `RACKSIDE_TEST_DNF_PORT` (an sshd on a DNF distribution that accepts the test key for root), and `RACKSIDE_ACCOUNT_LIVE=1` with `RACKSIDE_WEB_URL` (a running website and API, for sign-in).
+More tests run when their variables are set: `RACKSIDE_TEST_KEYS_DIR` (a folder with `id_ecdsa256`, `id_ecdsa384`, `id_ecdsa521` and `id_ecdsa_enc`, authorised for root, for ECDSA keys and jump hosts), `RACKSIDE_TEST_DNF_PORT` (an sshd on a DNF distribution that accepts the test key for root), and `RACKSIDE_ACCOUNT_LIVE=1` with `RACKSIDE_WEB_URL` and `RACKSIDE_ENTITLEMENT_KEY` (a running website and API and its public key, for sign-in).
 
 The API has its own tests: `cd backend && php artisan test`.
 

@@ -57,7 +57,11 @@ class AppAuthController extends Controller
         $user = $record->user;
         $token = $user->createToken('app:'.$record->device_name, ['app']);
 
-        return response()->json(['token' => $token->plainTextToken, 'user' => $user->profile()]);
+        return response()->json([
+            'token' => $token->plainTextToken,
+            'user' => $user->profile(),
+            'entitlement' => $user->entitlement(),
+        ]);
     }
 
     /** The Macs signed in to this account. */

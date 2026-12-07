@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import RacksideCore
 import Testing
@@ -66,6 +67,23 @@ struct AccountLiveTests {
         relaunched.signOut()
         try await Task.sleep(for: .seconds(1))
         #expect(AccountStore().user == nil)
+    }
+
+    @Test func forgedOrEditedEntitlementsAreIgnored() throws {
+        // Signed by some other key: what a look-alike service would send.
+        let impostor = Curve25519.Signing.PrivateKey()
+        let claims = #"{"id":1,"name":"Mallory","email":"m@example.com","server_limit":null,"issued_at":0,"expires_at":9999999999}"#
+        let forged = AccountService.Entitlement(
+            payload: Data(claims.utf8).base64EncodedString(),
+            signature: try impostor.signature(for: Data(claims.utf8)).base64EncodedString()
+        )
+        #expect(forged.verified() == nil)
+
+        // Written into the app's own files, it still does not lift the limit.
+        let file = AppPaths.supportDirectory.appendingPathComponent("account.json")
+        try JSONEncoder().encode(forged).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        #expect(AccountStore().serverLimit == 2)
     }
 
     @Test func serversPastTheLimitAreLockedUntilSignedIn() async throws {

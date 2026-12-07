@@ -47,7 +47,14 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['user' => $request->user()->profile()]);
+        $user = $request->user();
+        $body = ['user' => $user->profile()];
+        // Only a Mac needs the signed copy.
+        if ($user->currentAccessToken()->can('app')) {
+            $body['entitlement'] = $user->entitlement();
+        }
+
+        return response()->json($body);
     }
 
     public function logout(Request $request): JsonResponse

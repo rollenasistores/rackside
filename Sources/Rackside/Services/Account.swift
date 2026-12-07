@@ -19,6 +19,48 @@ enum AccountService {
 
     static let urlScheme = "rackside"
 
+    /// The public half of the key the service signs entitlements with. Only an entitlement signed
+    /// with the matching secret lifts the server limit, so pointing the app at another service,
+    /// or editing its files, does not.
+    static let entitlementKey: Curve25519.Signing.PublicKey? = {
+        var encoded = "OzKTNgiQaoiowssLY3AswCKUn4MhOazOJ4o9uuiBZtI="
+        #if DEBUG
+        // Development builds can trust a local service's key.
+        if let override = ProcessInfo.processInfo.environment["RACKSIDE_ENTITLEMENT_KEY"], !override.isEmpty {
+            encoded = override
+        }
+        #endif
+        return Data(base64Encoded: encoded).flatMap { try? Curve25519.Signing.PublicKey(rawRepresentation: $0) }
+    }()
+
+    /// What an account is allowed, as the service signed it.
+    struct Entitlement: Codable, Equatable {
+        var payload: String
+        var signature: String
+
+        private struct Claims: Decodable {
+            var id: Int
+            var name: String
+            var email: String
+            var server_limit: Int?
+            var expires_at: TimeInterval
+        }
+
+        /// The account and when the entitlement lapses, or nil when the signature is not the service's.
+        func verified() -> (user: User, expires: Date)? {
+            guard let key = AccountService.entitlementKey,
+                  let payload = Data(base64Encoded: payload),
+                  let signature = Data(base64Encoded: signature),
+                  key.isValidSignature(signature, for: payload),
+                  let claims = try? JSONDecoder().decode(Claims.self, from: payload)
+            else { return nil }
+            return (
+                User(id: claims.id, name: claims.name, email: claims.email, serverLimit: claims.server_limit),
+                Date(timeIntervalSince1970: claims.expires_at)
+            )
+        }
+    }
+
     struct User: Codable, Equatable {
         var id: Int
         var name: String
@@ -41,19 +83,21 @@ enum AccountService {
 
     private struct Envelope: Decodable {
         var token: String?
-        var user: User?
+        var entitlement: Entitlement?
         var message: String?
     }
 
-    static func exchange(code: String, verifier: String) async throws -> (token: String, user: User) {
+    static func exchange(code: String, verifier: String) async throws -> (token: String, entitlement: Entitlement) {
         let envelope = try await send("app/token", method: "POST", body: ["code": code, "verifier": verifier], token: nil)
-        guard let token = envelope.token, let user = envelope.user else { throw Failure.unreachable }
-        return (token, user)
+        guard let token = envelope.token, let entitlement = envelope.entitlement else { throw Failure.unreachable }
+        return (token, entitlement)
     }
 
-    static func me(token: String) async throws -> User {
-        guard let user = try await send("me", method: "GET", body: nil, token: token).user else { throw Failure.unreachable }
-        return user
+    static func entitlement(token: String) async throws -> Entitlement {
+        guard let entitlement = try await send("me", method: "GET", body: nil, token: token).entitlement else {
+            throw Failure.unreachable
+        }
+        return entitlement
     }
 
     static func logout(token: String) async {
@@ -94,6 +138,8 @@ enum AccountService {
 @Observable
 final class AccountStore {
     private(set) var user: AccountService.User?
+    /// When the signed entitlement lapses. It is renewed every time the app checks in.
+    private var expires = Date.distantPast
     private(set) var isSigningIn = false
     var error: String?
 
@@ -104,14 +150,18 @@ final class AccountStore {
 
     init() {
         // The last known account keeps its limit while offline; it is checked again on launch.
-        if AccountToken.load() != nil, let data = try? Data(contentsOf: Self.file) {
-            user = try? JSONDecoder().decode(AccountService.User.self, from: data)
+        if AccountToken.load() != nil, let data = try? Data(contentsOf: Self.file),
+           let entitlement = try? JSONDecoder().decode(AccountService.Entitlement.self, from: data),
+           let verified = entitlement.verified() {
+            user = verified.user
+            expires = verified.expires
         }
     }
 
     /// How many servers may be used. Nil means no limit.
     var serverLimit: Int? {
-        guard let user else { return AccountService.guestServerLimit }
+        // An entitlement that has lapsed, after weeks without reaching the service, counts for nothing.
+        guard let user, expires > Date() else { return AccountService.guestServerLimit }
         return user.serverLimit
     }
 
@@ -154,8 +204,11 @@ final class AccountStore {
         defer { isSigningIn = false }
         do {
             let result = try await AccountService.exchange(code: code, verifier: pending.verifier)
+            guard store(result.entitlement) else {
+                self.error = "The sign-in could not be verified as coming from Rackside."
+                return
+            }
             AccountToken.save(result.token)
-            store(result.user)
         } catch AccountService.Failure.rejected(let message) {
             error = message
         } catch {
@@ -167,7 +220,7 @@ final class AccountStore {
     func refresh() async {
         guard let token = AccountToken.load() else { return }
         do {
-            store(try await AccountService.me(token: token))
+            store(try await AccountService.entitlement(token: token))
         } catch AccountService.Failure.signedOut {
             clear()
         } catch {}
@@ -178,13 +231,19 @@ final class AccountStore {
         clear()
     }
 
-    private func store(_ user: AccountService.User) {
-        self.user = user
-        if let data = try? JSONEncoder().encode(user) { try? data.write(to: Self.file, options: .atomic) }
+    /// Keeps the entitlement if the service really signed it.
+    @discardableResult
+    private func store(_ entitlement: AccountService.Entitlement) -> Bool {
+        guard let verified = entitlement.verified() else { return false }
+        user = verified.user
+        expires = verified.expires
+        if let data = try? JSONEncoder().encode(entitlement) { try? data.write(to: Self.file, options: .atomic) }
+        return true
     }
 
     private func clear() {
         user = nil
+        expires = .distantPast
         AccountToken.save(nil)
         try? FileManager.default.removeItem(at: Self.file)
     }
