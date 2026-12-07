@@ -1,3 +1,5 @@
+<p align="center"><img src="Resources/logo.svg" width="96" height="96" alt="Rackside logo"></p>
+
 # Rackside
 
 A native macOS app for looking after Linux servers over SSH.
@@ -97,7 +99,7 @@ Server limits are set with `RACKSIDE_GUEST_SERVER_LIMIT` and `RACKSIDE_ACCOUNT_S
 | Path | What it holds |
 | --- | --- |
 | `Sources/RacksideCore` | Models, the remote commands, and parsers for their output. No UI or networking. |
-| `Resources`, `scripts/make-icon.swift` | The app icon and the script that draws it. |
+| `Resources` | The logo (`logo.svg`) and the app icon made from it. |
 | `Sources/Rackside/Services` | Account sign-in, SSH connection (commands, sudo, SFTP, shell), Keychain, known hosts, session state. |
 | `Sources/Rackside/Views` | SwiftUI screens. |
 | `Tests/RacksideCoreTests` | Parser tests. Run anywhere. |

@@ -11,18 +11,15 @@ export const contentType = "image/png";
 export default async function OpenGraphImage() {
   const shot = await readFile(join(process.cwd(), "public/shots/overview.png"));
   const src = `data:image/png;base64,${shot.toString("base64")}`;
+  const mark = await readFile(join(process.cwd(), "public/logo.svg"));
+  const logo = `data:image/svg+xml;base64,${mark.toString("base64")}`;
 
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "linear-gradient(135deg, #143523 0%, #0b120e 42%, #090b0a 70%)", color: "#eef0ea", position: "relative", overflow: "hidden" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "56px 64px 0" }}>
-          <div style={{ width: 46, height: 46, borderRadius: 12, background: "#161b18", border: "1px solid #1e2521", display: "flex", flexDirection: "column", justifyContent: "center", gap: 4, padding: "0 9px" }}>
-            {[0, 1, 2].map((row) => (
-              <div key={row} style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", height: 7, borderRadius: 2, background: "#eef0ea", paddingRight: 3 }}>
-                <div style={{ width: 3, height: 3, borderRadius: 2, background: "#2fa56c" }} />
-              </div>
-            ))}
-          </div>
+          {/* eslint-disable-next-line jsx-a11y/alt-text */}
+          <img src={logo} width={50} height={50} />
           <div style={{ fontSize: 30, fontWeight: 600 }}>{site.name}</div>
           <div style={{ marginLeft: "auto", fontSize: 20, color: "#9ca59e", letterSpacing: 2 }}>OPEN SOURCE · MACOS</div>
         </div>
