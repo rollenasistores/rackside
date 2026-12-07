@@ -34,6 +34,7 @@ Nothing is installed on the server. Rackside logs in over SSH, runs ordinary com
 ```sh
 ./scripts/build-app.sh      # produces build/Rackside.app
 open build/Rackside.app
+./scripts/build-dmg.sh      # optional: packs it into build/Rackside.dmg, the installer attached to releases
 ```
 
 While developing, `swift run Rackside` also works. Set `RACKSIDE_DATA_DIR=/some/folder` to keep a development run away from your real server list.

@@ -70,7 +70,7 @@ const structuredData = {
       applicationCategory: "DeveloperApplication",
       applicationSubCategory: "Server management",
       operatingSystem: "macOS 15 or later",
-      downloadUrl: `${site.repo}/releases/latest`,
+      downloadUrl: `${site.repo}/releases/latest/download/Rackside.dmg`,
       license: "https://opensource.org/licenses/MIT",
       isAccessibleForFree: true,
       codeRepository: site.repo,
@@ -104,7 +104,8 @@ const structuredData = {
   ],
 };
 
-const download = `${site.repo}/releases/latest`;
+/** The installer in the newest release; the file keeps the same name in every release. */
+const download = `${site.repo}/releases/latest/download/Rackside.dmg`;
 
 const ticker = [
   "head -n 1 /proc/stat",
@@ -180,8 +181,8 @@ const stack = ["Swift", "SwiftUI", "Swift Charts", "Citadel (SSH)", "SwiftTerm",
 const distros = ["Ubuntu", "Debian", "Rocky Linux", "AlmaLinux", "Fedora", "Raspberry Pi OS", "Any Linux with SSH"];
 
 const install: { title: string; text: string }[] = [
-  { title: "Download", text: "Get the latest release from GitHub and unzip it." },
-  { title: "Move it to Applications", text: "The first time, macOS asks you to confirm in System Settings › Privacy & Security, because the app is not notarized by Apple yet." },
+  { title: "Download", text: "Get Rackside.dmg and open it." },
+  { title: "Drag it to Applications", text: "Then open it from there. The first time, macOS asks you to confirm in System Settings › Privacy & Security, because the app is not notarized by Apple yet." },
   { title: "Add your first server", text: "Press the plus button, enter the host and user, and connect." },
 ];
 
@@ -649,7 +650,7 @@ export default function Home() {
                 <pre className="overflow-x-auto p-5 font-mono text-[13px] leading-7">
                   <code>
                     {[
-                      ["# needs Xcode 16 or later", ""],
+                      ["# needs Xcode on macOS 15 or later", ""],
                       ["$", `git clone ${site.repo}`],
                       ["$", "cd rackside"],
                       ["$", "./scripts/build-app.sh"],
