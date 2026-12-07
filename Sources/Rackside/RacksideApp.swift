@@ -22,6 +22,7 @@ struct RacksideApp: App {
                 .environment(model)
                 .frame(minWidth: 900, minHeight: 560)
                 .task { await model.account.refresh() }
+                .task { await model.updates.checkIfDue() }
                 // The website hands a sign-in back through rackside://auth. The window that is already
                 // open takes it, so no second window appears.
                 .onOpenURL { url in Task { await model.account.handle(url) } }
@@ -30,6 +31,13 @@ struct RacksideApp: App {
         .defaultSize(width: 1180, height: 760)
 
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { Task { await model.updates.checkNow() } }
+                Toggle("Check Automatically", isOn: Binding(
+                    get: { model.updates.automatic },
+                    set: { model.updates.automatic = $0 }
+                ))
+            }
             CommandGroup(replacing: .newItem) {
                 Button("New Server…") {
                     NotificationCenter.default.post(name: .newServer, object: nil)

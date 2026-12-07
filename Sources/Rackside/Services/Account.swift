@@ -11,7 +11,7 @@ enum AccountService {
 
     /// The website, which also serves the API under `/api`. `RACKSIDE_WEB_URL` overrides it for development.
     static let webURL: URL = {
-        let fallback = "https://rackside.rollenasistores.cloud"
+        let fallback = "https://rackside.cloud"
         let configured = ProcessInfo.processInfo.environment["RACKSIDE_WEB_URL"]
             ?? Bundle.main.object(forInfoDictionaryKey: "RacksideWebURL") as? String
         return URL(string: configured.flatMap { $0.isEmpty ? nil : $0 } ?? fallback) ?? URL(string: fallback)!

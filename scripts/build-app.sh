@@ -8,7 +8,7 @@ if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Applications/Xcode.app ]; then
     export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 fi
 
-VERSION="${VERSION:-0.1.0}"
+VERSION="${VERSION:-0.1.1}"
 # A universal binary (Apple silicon and Intel), without this machine's paths in it.
 FLAGS="-c release --arch arm64 --arch x86_64 -Xswiftc -file-prefix-map -Xswiftc $PWD=. -Xcc -ffile-prefix-map=$PWD=."
 swift build $FLAGS --product Rackside
@@ -33,7 +33,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
     <key>CFBundleVersion</key><string>$VERSION</string>
     <key>LSMinimumSystemVersion</key><string>15.0</string>
-    <key>RacksideWebURL</key><string>${RACKSIDE_WEB_URL:-https://rackside.rollenasistores.cloud}</string>
+    <key>RacksideWebURL</key><string>${RACKSIDE_WEB_URL:-https://rackside.cloud}</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>

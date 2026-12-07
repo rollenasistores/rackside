@@ -1,7 +1,7 @@
 export const site = {
   name: "Rackside",
   /** The public address, without a trailing slash. Used for canonical links, the sitemap and share images. */
-  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://rackside.rollenasistores.cloud").replace(/\/$/, ""),
+  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://rackside.cloud").replace(/\/$/, ""),
   repo: process.env.NEXT_PUBLIC_REPO_URL ?? "https://github.com/rollenasistores/rackside",
   tagline: "manage Linux servers from your Mac",
   description:
