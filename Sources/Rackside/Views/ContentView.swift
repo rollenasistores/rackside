@@ -117,6 +117,7 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .newServer)) { _ in
             addServer()
         }
+        .tint(.brand)
         .onChange(of: model.account.user) { model.enforceServerLimit() }
         .alert("Sign in to add more servers", isPresented: $showingLimit) {
             Button("Sign In…") { model.account.beginSignIn() }
@@ -152,6 +153,7 @@ private struct ServerRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(session.server.displayName)
+                    .fontWeight(.medium)
                     .lineLimit(1)
                 Text(session.server.address)
                     .font(.caption)
@@ -166,10 +168,13 @@ private struct ServerRow: View {
             }
             Spacer(minLength: 0)
             if let cpu = session.cpuPercent {
-                Text(Format.percent(cpu))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .help("CPU usage")
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text(Format.percent(cpu))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    Meter(fraction: cpu / 100, height: 3).frame(width: 34)
+                }
+                .help("CPU usage")
             }
         }
         .padding(.vertical, 3)
@@ -183,6 +188,7 @@ struct StatusDot: View {
         Circle()
             .fill(color)
             .frame(width: 8, height: 8)
+            .shadow(color: state == .connected ? .green.opacity(0.7) : .clear, radius: 3)
             .accessibilityLabel(label)
             .help(label)
     }

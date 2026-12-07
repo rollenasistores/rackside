@@ -27,7 +27,7 @@ export function Logo() {
 export function Header({ children }: { children?: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-background/75 backdrop-blur-xl">
-      <div className="mx-auto flex h-15 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
+      <div className="mx-auto flex h-15 w-full max-w-[1200px] items-center justify-between px-5 sm:px-8">
         <Logo />
         <nav className="flex items-center gap-1 text-sm sm:gap-2">{children}</nav>
       </div>
@@ -51,7 +51,7 @@ export function NavLink({ href, children }: { href: string; children: React.Reac
 export function Footer() {
   return (
     <footer className="mt-auto border-t border-line">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div className="flex items-center gap-3 text-sm text-muted">
           <Mark size={22} />
           <span>{site.name} is open source under the MIT license.</span>

@@ -4,285 +4,77 @@ import { Footer, Header, NavLink } from "@/components/shell";
 import { Showcase } from "@/components/showcase";
 import { site } from "@/lib/site";
 
-function Icon({ d }: { d: string }) {
+const download = `${site.repo}/releases/latest`;
+
+const ticker = [
+  "head -n 1 /proc/stat",
+  "cat /proc/loadavg",
+  "df -kP",
+  "ps -eo pid,user,pcpu,pmem,rss,args",
+  "systemctl list-units --type=service --all",
+  "docker ps -a --format '{{json .}}'",
+  "journalctl -n 500 -o json",
+  "ss -tulnpH",
+  "crontab -l",
+  "apt list --upgradable",
+  "getent passwd",
+];
+
+const facts = [
+  { value: "0", label: "agents to install on the server" },
+  { value: "1", label: "SSH connection per server" },
+  { value: "11", label: "screens, from stats to a terminal" },
+  { value: "MIT", label: "licensed, source on GitHub" },
+];
+
+const features = [
+  { title: "Docker", text: "Containers with live CPU and memory, images, volumes and networks. Create a container from an image, start, stop, restart, and read its logs." },
+  { title: "Files", text: "Browse over SFTP, drag files and folders in and out with their permissions, and edit text files in place." },
+  { title: "Terminal", text: "Tabbed shells on the connection that is already open. No second login, no second window." },
+  { title: "Jump hosts", text: "Reach servers that sit behind a bastion. Each hop checks its own host key." },
+  { title: "Your SSH setup", text: "Ed25519, ECDSA and RSA keys or a password, and new servers filled in from ~/.ssh/config." },
+  { title: "Groups and search", text: "Keep production apart from staging, and find a server by name, host, group or tag." },
+];
+
+const steps = [
+  ["Add a server", "Host, user, and a key or password. Or pick a host from your SSH config."],
+  ["Check the fingerprint", "The first connection shows the server's host key. After that, a changed key stops the connection."],
+  ["Manage it", "Actions that need root go through sudo, with the password you already use."],
+];
+
+/** One shelf of the page: a ruled section with its unit label. */
+function Unit({
+  id,
+  number,
+  label,
+  children,
+  className = "",
+}: {
+  id?: string;
+  number: string;
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
+    <section id={id} className={`rails border-t border-line ${className}`}>
+      <span aria-hidden="true" className="cross -top-[6px] -left-[6px]" />
+      <span aria-hidden="true" className="cross -top-[6px] -right-[6px]" />
+      <p className="flex items-center gap-3 border-b border-line px-5 py-3 font-mono text-[11px] tracking-[0.16em] text-faint uppercase sm:px-8">
+        <span className="led" />
+        <span className="text-muted">U{number}</span>
+        <span>{label}</span>
+      </p>
+      {children}
+    </section>
   );
 }
 
-const more = [
-  { title: "Docker", text: "Containers with live CPU and memory, images, volumes and networks. Create a container from an image, start, stop, restart, and read its logs.", icon: "M21 8.5 12 3 3 8.5v7L12 21l9-5.5v-7ZM3 8.5l9 5.5 9-5.5M12 14v7", wide: true },
-  { title: "Files", text: "Browse over SFTP, drag files and folders in and out with their permissions, and edit text files in place.", icon: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" },
-  { title: "Terminal", text: "Tabbed shells on the connection that is already open. No second login.", icon: "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm3 4 3 3-3 3m5 0h4" },
-  { title: "Jump hosts", text: "Reach servers that sit behind a bastion. Each hop checks its own host key.", icon: "M5 12h6m0 0-3-3m3 3-3 3m6-9h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-3" },
-  { title: "Your SSH setup", text: "Ed25519, ECDSA and RSA keys or a password, and new servers filled in from ~/.ssh/config.", icon: "M15 7a4 4 0 1 1-3.9 5H8v2H6v2H3v-3l5.1-5.1A4 4 0 0 1 15 7Zm1 3h.01" },
-  { title: "Groups and search", text: "Keep production apart from staging, and find a server by name, host, group or tag.", icon: "M4 6h16M4 12h10M4 18h6m8-4 3 3m-1.5-4.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z", wide: true },
-];
-
-const principles = [
-  { title: "Nothing on the server", text: "No agent, no daemon, no open port. Rackside logs in over SSH and runs the commands you would run yourself." },
-  { title: "Secrets stay on your Mac", text: "Passwords and passphrases live in the macOS Keychain. Host keys are checked on first use and again every time." },
-  { title: "Open source", text: "MIT licensed. Read how it works, build it yourself, or change it." },
-];
-
-export default function Home() {
+function DownloadIcon() {
   return (
-    <>
-      <Header>
-        <span className="hidden sm:contents">
-          <NavLink href="/#features">Features</NavLink>
-          <NavLink href="/#how">How it works</NavLink>
-          <NavLink href={site.repo}>GitHub</NavLink>
-        </span>
-        <NavLink href="/login">Sign in</NavLink>
-        <Link href="/register" className="button-primary ml-1 h-9 px-3.5">
-          Create account
-        </Link>
-      </Header>
-
-      <main>
-        {/* Hero */}
-        <section className="relative overflow-hidden">
-          <div aria-hidden="true" className="grid-backdrop pointer-events-none absolute inset-0" />
-          <div aria-hidden="true" className="glow pointer-events-none absolute -top-56 left-1/2 h-[640px] w-[1100px] -translate-x-1/2" />
-
-          <div className="relative mx-auto w-full max-w-6xl px-5 pt-20 sm:px-8 sm:pt-28">
-            <div className="mx-auto max-w-3xl text-center">
-              <a
-                href={site.repo}
-                className="inline-flex animate-rise items-center gap-2 rounded-full border border-line bg-surface/70 py-1 pr-3.5 pl-2.5 text-[13px] text-muted backdrop-blur transition-colors hover:border-faint hover:text-foreground"
-              >
-                <span className="size-1.5 rounded-full bg-accent shadow-[0_0_10px_var(--accent)]" />
-                Open source · native for macOS 15 and later
-              </a>
-              <h1 className="mt-7 animate-rise text-[2.6rem] leading-[1.04] font-semibold tracking-[-0.035em] text-balance [animation-delay:60ms] sm:text-7xl">
-                Your Linux servers,
-                <br />
-                <span className="bg-gradient-to-br from-foreground via-foreground to-accent bg-clip-text text-transparent">
-                  one Mac app.
-                </span>
-              </h1>
-              <p className="mx-auto mt-6 max-w-xl animate-rise text-lg text-muted text-pretty [animation-delay:120ms]">
-                {site.name} connects over SSH and shows you the whole machine: load, processes, services, containers,
-                files and logs. Nothing to install on the server.
-              </p>
-              <div className="mt-9 flex animate-rise flex-wrap justify-center gap-3 [animation-delay:180ms]">
-                <a href={`${site.repo}/releases/latest`} className="button-primary h-12 px-6 text-[15px]">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14" />
-                  </svg>
-                  Download for Mac
-                </a>
-                <a href={site.repo} className="button-secondary h-12 px-6 text-[15px]">
-                  View the source
-                </a>
-              </div>
-              <p className="mt-5 animate-rise text-[13px] text-faint [animation-delay:220ms]">
-                Free. {site.guestServerLimit} servers without an account, unlimited with one.
-              </p>
-            </div>
-
-            <div className="relative mt-16 animate-rise [animation-delay:280ms] sm:mt-20">
-              <div aria-hidden="true" className="glow pointer-events-none absolute inset-x-[8%] -top-16 bottom-[20%]" />
-              <Image
-                src="/shots/overview.png"
-                alt="Rackside showing a server's CPU, memory, network and disk usage"
-                width={2360}
-                height={1520}
-                priority
-                sizes="(min-width: 1152px) 1088px, 100vw"
-                className="relative h-auto w-full drop-shadow-[0_40px_80px_rgba(0,0,0,0.6)]"
-              />
-              <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-background to-transparent" />
-            </div>
-          </div>
-        </section>
-
-        {/* Principles */}
-        <section className="mx-auto w-full max-w-6xl px-5 sm:px-8">
-          <dl className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3">
-            {principles.map((item) => (
-              <div key={item.title} className="bg-surface p-7">
-                <dt className="font-medium">{item.title}</dt>
-                <dd className="mt-2 text-[15px] text-muted text-pretty">{item.text}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        {/* Showcase */}
-        <section id="features" className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8 sm:py-32">
-          <div className="mx-auto mb-10 max-w-2xl text-center">
-            <p className="eyebrow">Every screen</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
-              The commands you know, as an interface.
-            </h2>
-          </div>
-          <Showcase />
-        </section>
-
-        {/* More */}
-        <section className="border-y border-line bg-surface/40">
-          <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
-            <div className="max-w-2xl">
-              <p className="eyebrow">And the rest</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-                Built for the way you already work.
-              </h2>
-            </div>
-            <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {more.map((item) => (
-                <li
-                  key={item.title}
-                  className={`group rounded-2xl border border-line bg-surface p-6 transition-colors hover:border-faint ${item.wide ? "lg:col-span-2" : ""}`}
-                >
-                  <span className="inline-flex size-10 items-center justify-center rounded-xl border border-line bg-raised text-accent">
-                    <Icon d={item.icon} />
-                  </span>
-                  <h3 className="mt-5 font-medium">{item.title}</h3>
-                  <p className="mt-2 text-[15px] text-muted text-pretty">{item.text}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* How it works */}
-        <section id="how" className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8 sm:py-32">
-          <div className="grid items-center gap-14 lg:grid-cols-2">
-            <div>
-              <p className="eyebrow">How it works</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-                It is just SSH. That is the point.
-              </h2>
-              <p className="mt-5 text-[17px] text-muted text-pretty">
-                Rackside opens one SSH connection and runs ordinary commands on it, then turns their output into
-                screens. Disconnect and nothing is left behind.
-              </p>
-              <ol className="mt-9 space-y-6">
-                {[
-                  ["Add a server", "Host, user, and a key or password. Or pick a host from your SSH config."],
-                  ["Check the fingerprint", "The first connection shows the server's host key. After that, a changed key stops the connection."],
-                  ["Manage it", "Actions that need root go through sudo, with the password you already use."],
-                ].map(([title, text], index) => (
-                  <li key={title} className="flex gap-4">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-line bg-raised font-mono text-[12px] text-accent">
-                      {index + 1}
-                    </span>
-                    <div>
-                      <h3 className="font-medium">{title}</h3>
-                      <p className="mt-1 text-[15px] text-muted text-pretty">{text}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-
-            <div className="relative">
-              <div aria-hidden="true" className="glow pointer-events-none absolute -inset-10 opacity-70" />
-              <div className="relative overflow-hidden rounded-2xl border border-line bg-[#0e1112] shadow-2xl shadow-black/50">
-                <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-                  <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-                  <span className="size-2.5 rounded-full bg-[#febc2e]" />
-                  <span className="size-2.5 rounded-full bg-[#28c840]" />
-                  <span className="ml-3 font-mono text-[12px] text-faint">some of what Rackside runs for you</span>
-                </div>
-                <pre className="overflow-x-auto p-5 font-mono text-[13px] leading-7 text-muted">
-                  <code>
-                    {[
-                      ["Overview", "head -n 1 /proc/stat; cat /proc/loadavg; df -kP"],
-                      ["Processes", "ps -eo pid=,user=,pcpu=,pmem=,rss=,args="],
-                      ["Services", "systemctl list-units --type=service --all"],
-                      ["Docker", "docker ps -a --format '{{json .}}'"],
-                      ["Logs", "journalctl -n 500 --no-pager -o json"],
-                      ["Ports", "ss -tulnpH"],
-                      ["Cron", "crontab -l"],
-                    ].map(([label, command]) => (
-                      <span key={label} className="block">
-                        <span className="text-faint"># {label}</span>
-                        {"\n"}
-                        <span className="text-accent">$</span> <span className="text-foreground">{command}</span>
-                        {"\n"}
-                      </span>
-                    ))}
-                    <span className="text-accent">$</span>{" "}
-                    <span className="inline-block h-4 w-2 translate-y-0.5 animate-blink bg-foreground/80" />
-                  </code>
-                </pre>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Accounts */}
-        <section id="pricing" className="border-t border-line">
-          <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="eyebrow">Free</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-                Start without an account. Add one when you need more.
-              </h2>
-            </div>
-            <div className="mx-auto mt-12 grid max-w-4xl gap-5 sm:grid-cols-2">
-              <div className="rounded-2xl border border-line bg-surface p-8">
-                <h3 className="text-sm font-medium text-muted">Without an account</h3>
-                <p className="mt-4 flex items-baseline gap-2">
-                  <span className="text-6xl font-semibold tracking-tight">{site.guestServerLimit}</span>
-                  <span className="text-muted">servers</span>
-                </p>
-                <ul className="mt-6 space-y-2.5 text-[15px] text-muted">
-                  <Check>Every feature included</Check>
-                  <Check>No sign-up, no email</Check>
-                  <Check>Never contacts our service</Check>
-                </ul>
-                <a href={`${site.repo}/releases/latest`} className="button-secondary mt-8 w-full">
-                  Download for Mac
-                </a>
-              </div>
-              <div className="relative rounded-2xl border border-accent/40 bg-surface p-8 shadow-[0_0_60px_-20px_var(--accent)]">
-                <span className="absolute -top-3 left-8 rounded-full bg-accent px-2.5 py-0.5 text-[12px] font-semibold text-accent-ink">
-                  Free account
-                </span>
-                <h3 className="text-sm font-medium text-muted">With an account</h3>
-                <p className="mt-4 flex items-baseline gap-2">
-                  <span className="text-6xl font-semibold tracking-tight">Unlimited</span>
-                  <span className="text-muted">servers</span>
-                </p>
-                <ul className="mt-6 space-y-2.5 text-[15px] text-muted">
-                  <Check>Every feature included</Check>
-                  <Check>Sign in on every Mac you use</Check>
-                  <Check>Your servers and credentials are never sent to us</Check>
-                </ul>
-                <Link href="/register" className="button-primary mt-8 w-full">
-                  Create account
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Closing */}
-        <section className="relative overflow-hidden border-t border-line">
-          <div aria-hidden="true" className="glow pointer-events-none absolute -bottom-72 left-1/2 h-[560px] w-[900px] -translate-x-1/2" />
-          <div className="relative mx-auto w-full max-w-3xl px-5 py-28 text-center sm:px-8">
-            <h2 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-              Stop keeping six terminal tabs open per server.
-            </h2>
-            <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <a href={`${site.repo}/releases/latest`} className="button-primary h-12 px-6 text-[15px]">
-                Download for Mac
-              </a>
-              <a href={site.repo} className="button-secondary h-12 px-6 text-[15px]">
-                Star on GitHub
-              </a>
-            </div>
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14" />
+    </svg>
   );
 }
 
@@ -294,5 +86,268 @@ function Check({ children }: { children: React.ReactNode }) {
       </svg>
       <span>{children}</span>
     </li>
+  );
+}
+
+export default function Home() {
+  return (
+    <>
+      <Header>
+        <span className="hidden sm:contents">
+          <NavLink href="/#screens">Screens</NavLink>
+          <NavLink href="/#security">Security</NavLink>
+          <NavLink href={site.repo}>GitHub</NavLink>
+        </span>
+        <NavLink href="/login">Sign in</NavLink>
+        <Link href="/register" className="button-primary ml-1 h-9 px-3.5">
+          Create account
+        </Link>
+      </Header>
+
+      <main>
+        {/* Hero */}
+        <section className="rails overflow-hidden">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(ellipse_60%_100%_at_20%_0%,color-mix(in_oklab,var(--accent)_13%,transparent),transparent_70%)]" />
+
+          <div className="relative px-5 pt-14 sm:px-8 sm:pt-20">
+            <a
+              href={site.repo}
+              className="inline-flex animate-rise items-center gap-2.5 font-mono text-[12px] tracking-[0.08em] text-muted uppercase transition-colors hover:text-foreground"
+            >
+              <span className="led animate-pulse-led" />
+              Open source · native for macOS 15+
+            </a>
+
+            <div className="mt-7 grid items-end gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+              <h1 className="display animate-rise text-[clamp(2.7rem,7.4vw,6.1rem)] font-bold lg:whitespace-nowrap [animation-delay:60ms]">
+                <span className="text-muted">SSH in once.</span>
+                <br />
+                See everything.
+              </h1>
+              <div className="animate-rise pb-2 [animation-delay:140ms]">
+                <p className="text-[17px] text-muted text-pretty">
+                  {site.name} is a Mac app that turns one SSH connection into the whole picture of a Linux server:
+                  load, processes, services, containers, files and logs. Nothing to install on the server.
+                </p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <a href={download} className="button-primary h-12 px-6 text-[15px]">
+                    <DownloadIcon />
+                    Download for Mac
+                  </a>
+                  <a href={site.repo} className="button-secondary h-12 px-6 text-[15px]">
+                    View the source
+                  </a>
+                </div>
+                <p className="mt-4 text-[13px] text-faint">
+                  Free. {site.guestServerLimit} servers without an account, unlimited with one.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="relative mt-14 animate-rise px-3 [animation-delay:240ms] sm:mt-16 sm:px-8">
+            <Image
+              src="/shots/overview.png"
+              alt="Rackside showing a server's CPU, memory, network and disk usage"
+              width={2360}
+              height={1520}
+              priority
+              sizes="(min-width: 1200px) 1136px, 100vw"
+              className="relative -mb-[9%] h-auto w-full drop-shadow-[0_-10px_60px_rgba(86,214,150,0.10)]"
+            />
+          </div>
+        </section>
+
+        {/* Commands ticker */}
+        <div className="relative z-10 border-y border-line bg-background">
+          <div className="rails overflow-hidden py-3.5" aria-hidden="true">
+            <div className="flex w-max animate-ticker gap-10 font-mono text-[12.5px] whitespace-nowrap text-faint">
+              {[...ticker, ...ticker].map((command, index) => (
+                <span key={index}>
+                  <span className="text-accent">$</span> {command}
+                </span>
+              ))}
+            </div>
+            <div className="pointer-events-none absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-background to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-background to-transparent" />
+          </div>
+        </div>
+
+        {/* Facts */}
+        <section className="rails">
+          <dl className="grid grid-cols-2 lg:grid-cols-4">
+            {facts.map((fact, index) => (
+              <div
+                key={fact.label}
+                className={`flex flex-col-reverse gap-2 border-line px-5 py-9 sm:px-8 ${index % 2 ? "border-l" : ""} ${index > 1 ? "border-t lg:border-t-0" : ""} ${index === 2 ? "lg:border-l" : ""}`}
+              >
+                <dt className="text-sm text-muted text-pretty">{fact.label}</dt>
+                <dd className="display text-5xl font-bold sm:text-6xl">{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* Screens */}
+        <Unit id="screens" number="01" label="Every screen">
+          <div className="border-b border-line px-5 py-14 sm:px-8 sm:py-20">
+            <h2 className="display max-w-4xl text-4xl font-bold text-balance sm:text-6xl">
+              The commands you know, <span className="text-muted">turned into an interface.</span>
+            </h2>
+            <p className="mt-5 max-w-xl text-[17px] text-muted text-pretty">
+              Pick a command. This is what {site.name} runs for you, and the screen it becomes.
+            </p>
+          </div>
+          <Showcase />
+        </Unit>
+
+        {/* Features */}
+        <Unit number="02" label="And the rest">
+          <div className="grid lg:grid-cols-[340px_minmax(0,1fr)]">
+            <div className="border-b border-line px-5 py-12 sm:px-8 lg:border-r lg:border-b-0 lg:py-14">
+              <h2 className="display text-4xl font-bold text-balance sm:text-5xl">Built for the way you already work.</h2>
+            </div>
+            <ul className="grid sm:grid-cols-2">
+              {features.map((item, index) => (
+                <li
+                  key={item.title}
+                  className={`group border-line px-5 py-9 transition-colors hover:bg-surface sm:px-8 ${index % 2 ? "sm:border-l" : ""} ${index > 0 ? "border-t" : ""} ${index === 1 ? "sm:border-t-0" : ""}`}
+                >
+                  <p className="font-mono text-[11px] tracking-[0.16em] text-faint transition-colors group-hover:text-accent">
+                    {String(index + 1).padStart(2, "0")}
+                  </p>
+                  <h3 className="mt-4 text-lg font-semibold tracking-tight">{item.title}</h3>
+                  <p className="mt-2 text-[15px] text-muted text-pretty">{item.text}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Unit>
+
+        {/* Security */}
+        <Unit id="security" number="03" label="How it works">
+          <div className="grid lg:grid-cols-2">
+            <div className="px-5 py-14 sm:px-8 sm:py-20">
+              <h2 className="display text-4xl font-bold text-balance sm:text-6xl">
+                It is just SSH. <span className="text-muted">That is the point.</span>
+              </h2>
+              <p className="mt-6 max-w-lg text-[17px] text-muted text-pretty">
+                No agent, no daemon, no open port. {site.name} logs in the way you do and runs ordinary commands.
+                Passwords and passphrases stay in the macOS Keychain. Disconnect and nothing is left behind.
+              </p>
+              <ol className="mt-10 space-y-6">
+                {steps.map(([title, text], index) => (
+                  <li key={title} className="flex gap-5">
+                    <span className="font-mono text-[12px] leading-6 text-accent">{String(index + 1).padStart(2, "0")}</span>
+                    <div>
+                      <h3 className="font-medium">{title}</h3>
+                      <p className="mt-1 max-w-md text-[15px] text-muted text-pretty">{text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            {/* What the first connection looks like */}
+            <div className="relative flex items-center justify-center overflow-hidden border-t border-line bg-surface/50 px-5 py-14 sm:px-8 lg:border-t-0 lg:border-l">
+              <div aria-hidden="true" className="grid-backdrop pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_70%_70%_at_50%_50%,black_20%,transparent_75%)]" />
+              <div className="relative w-full max-w-[420px] rounded-2xl border border-line bg-raised p-7 text-center shadow-2xl shadow-black/60">
+                <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-accent/12 text-accent">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 3 5 6v5c0 4.5 2.9 8.3 7 10 4.1-1.7 7-5.5 7-10V6l-7-3Z" />
+                    <path d="M10 11V9.5a2 2 0 1 1 4 0V11m-5 0h6v4.5H9V11Z" />
+                  </svg>
+                </span>
+                <p className="mt-5 text-lg font-semibold tracking-tight">Trust this server?</p>
+                <p className="mt-2 text-sm text-muted text-pretty">
+                  This is the first time you are connecting to web-01. Compare the fingerprint with the one your
+                  provider shows.
+                </p>
+                <p className="mt-5 rounded-lg border border-line bg-background px-3 py-3 font-mono text-[12px] leading-5 break-all text-foreground">
+                  <span className="text-faint">ED25519</span>
+                  <br />
+                  SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8
+                </p>
+                <div className="mt-6 flex justify-center gap-2.5 text-sm font-medium">
+                  <span className="rounded-lg border border-line bg-surface px-4 py-2">Cancel</span>
+                  <span className="rounded-lg bg-accent px-4 py-2 text-accent-ink">Trust and Connect</span>
+                </div>
+                <p className="mt-5 flex items-center justify-center gap-2 font-mono text-[11px] text-faint">
+                  <span className="inline-block size-1.5 rounded-full bg-amber" />
+                  a changed key stops the connection
+                </p>
+              </div>
+            </div>
+          </div>
+        </Unit>
+
+        {/* Accounts */}
+        <Unit id="pricing" number="04" label="Free">
+          <div className="border-b border-line px-5 py-14 sm:px-8 sm:py-16">
+            <h2 className="display max-w-3xl text-4xl font-bold text-balance sm:text-5xl">
+              Start without an account. <span className="text-muted">Add one when you need more.</span>
+            </h2>
+          </div>
+          <div className="grid sm:grid-cols-2">
+            <div className="flex flex-col px-5 py-10 sm:px-8 sm:py-12">
+              <h3 className="font-mono text-[11px] tracking-[0.16em] text-faint uppercase">Without an account</h3>
+              <p className="mt-5 flex items-baseline gap-3">
+                <span className="display text-7xl font-bold sm:text-8xl">{site.guestServerLimit}</span>
+                <span className="text-muted">servers</span>
+              </p>
+              <ul className="mt-7 mb-9 space-y-2.5 text-[15px] text-muted">
+                <Check>Every feature included</Check>
+                <Check>No sign-up, no email</Check>
+                <Check>Never contacts our service</Check>
+              </ul>
+              <a href={download} className="button-secondary mt-auto w-full sm:w-fit">
+                <DownloadIcon />
+                Download for Mac
+              </a>
+            </div>
+            <div className="relative flex flex-col overflow-hidden border-t border-line bg-surface px-5 py-10 sm:border-t-0 sm:border-l sm:px-8 sm:py-12">
+              <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-accent/10 blur-3xl" />
+              <h3 className="relative font-mono text-[11px] tracking-[0.16em] text-accent uppercase">With a free account</h3>
+              <p className="relative mt-5 flex items-baseline gap-3">
+                <span className="display text-7xl font-bold sm:text-8xl">Unlimited</span>
+              </p>
+              <ul className="relative mt-7 mb-9 space-y-2.5 text-[15px] text-muted">
+                <Check>Every feature included</Check>
+                <Check>Sign in on every Mac you use</Check>
+                <Check>Your servers and credentials are never sent to us</Check>
+              </ul>
+              <Link href="/register" className="button-primary relative mt-auto w-full sm:w-fit">
+                Create account
+              </Link>
+            </div>
+          </div>
+        </Unit>
+
+        {/* Closing */}
+        <section className="rails overflow-hidden border-t border-line">
+          <span aria-hidden="true" className="cross -top-[6px] -left-[6px]" />
+          <span aria-hidden="true" className="cross -top-[6px] -right-[6px]" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-full bg-[radial-gradient(ellipse_55%_80%_at_50%_100%,color-mix(in_oklab,var(--accent)_16%,transparent),transparent_70%)]" />
+          <div className="relative px-5 py-24 text-center sm:px-8 sm:py-32">
+            <h2 className="display mx-auto max-w-4xl text-5xl font-bold text-balance sm:text-7xl">
+              Close the six terminal tabs.
+            </h2>
+            <p className="mx-auto mt-5 max-w-md text-[17px] text-muted text-pretty">
+              One window per fleet, one connection per server.
+            </p>
+            <div className="mt-9 flex flex-wrap justify-center gap-3">
+              <a href={download} className="button-primary h-12 px-6 text-[15px]">
+                <DownloadIcon />
+                Download for Mac
+              </a>
+              <a href={site.repo} className="button-secondary h-12 px-6 text-[15px]">
+                Star on GitHub
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </>
   );
 }

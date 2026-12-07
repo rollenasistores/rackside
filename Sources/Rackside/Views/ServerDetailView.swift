@@ -39,36 +39,133 @@ enum DetailTab: String, CaseIterable, Identifiable {
     }
 }
 
+extension DetailTab {
+    /// The sections, grouped by what you come to them for.
+    static let groups: [(title: String, tabs: [DetailTab])] = [
+        ("Monitor", [.overview, .processes, .services, .logs, .ports]),
+        ("Manage", [.docker, .files, .cron, .users, .packages]),
+        ("Access", [.terminal]),
+    ]
+
+    /// Command-1 to Command-9, then Command-0, in the order the rail lists them.
+    var shortcut: KeyEquivalent? {
+        let ordered = Self.groups.flatMap(\.tabs)
+        guard let index = ordered.firstIndex(of: self), index < 10 else { return nil }
+        return KeyEquivalent(Character(String((index + 1) % 10)))
+    }
+}
+
 /// The list of sections down the left of a connected server.
 private struct SectionRail: View {
     @Binding var selection: DetailTab
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 2) {
-                ForEach(DetailTab.allCases) { tab in
-                    Button {
-                        selection = tab
-                    } label: {
-                        Label(tab.title, systemImage: tab.icon)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .contentShape(Rectangle())
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(DetailTab.groups, id: \.title) { group in
+                    Text(group.title.uppercased())
+                        .font(.caption2.weight(.semibold))
+                        .kerning(0.6)
+                        .foregroundStyle(.tertiary)
+                        .padding(.horizontal, 10)
+                        .padding(.top, group.title == DetailTab.groups.first?.title ? 4 : 14)
+                        .padding(.bottom, 3)
+                    ForEach(group.tabs) { tab in
+                        row(tab)
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(selection == tab ? Color.white : .primary)
-                    .background(
-                        selection == tab ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.clear),
-                        in: RoundedRectangle(cornerRadius: 6)
-                    )
-                    .accessibilityAddTraits(selection == tab ? .isSelected : [])
                 }
             }
             .padding(8)
         }
-        .frame(width: 168)
+        .frame(width: 176)
         .background(.background.secondary)
+    }
+
+    private func row(_ tab: DetailTab) -> some View {
+        let selected = selection == tab
+        return Button {
+            selection = tab
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: tab.icon)
+                    .frame(width: 18)
+                    .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                Text(tab.title)
+                    .fontWeight(selected ? .medium : .regular)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(
+            selected ? AnyShapeStyle(.tint.opacity(0.16)) : AnyShapeStyle(.clear),
+            in: RoundedRectangle(cornerRadius: 7)
+        )
+        .modifier(OptionalShortcut(key: tab.shortcut))
+        .help(tab.shortcut.map { "\(tab.title) (⌘\($0.character))" } ?? tab.title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+private struct OptionalShortcut: ViewModifier {
+    let key: KeyEquivalent?
+
+    func body(content: Content) -> some View {
+        if let key { content.keyboardShortcut(key, modifiers: .command) } else { content }
+    }
+}
+
+/// What a server shows before it is connected: who it is, and the one thing to do next.
+private struct ConnectionCard<Actions: View>: View {
+    let server: Server
+    var symbol = "server.rack"
+    var symbolColor: Color = .brand
+    var title: String?
+    var message: String?
+    @ViewBuilder let actions: Actions
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Image(systemName: symbol)
+                .font(.system(size: 30, weight: .medium))
+                .foregroundStyle(symbolColor)
+                .frame(width: 72, height: 72)
+                .background(symbolColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 18))
+
+            Text(title ?? server.displayName)
+                .font(.title2.weight(.semibold))
+                .padding(.top, 18)
+            Text(server.address)
+                .font(.callout.monospaced())
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .padding(.top, 4)
+
+            if !server.tags.isEmpty || !server.group.isEmpty {
+                HStack(spacing: 6) {
+                    if !server.group.isEmpty { Chip(text: server.group, systemImage: "folder") }
+                    ForEach(server.tags, id: \.self) { Chip(text: $0) }
+                }
+                .padding(.top, 12)
+            }
+
+            if let message {
+                Text(message)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: 420)
+                    .padding(.top, 16)
+            }
+
+            HStack(spacing: 10) { actions }
+                .controlSize(.large)
+                .padding(.top, 24)
+        }
+        .padding(40)
     }
 }
 
@@ -81,12 +178,12 @@ struct ServerDetailView: View {
     var body: some View {
         Group {
             if model.isLocked(session.server) {
-                ContentUnavailableView {
-                    Label("Sign in to use this server", systemImage: "lock")
-                } description: {
-                    Text(AppModel.lockedMessage)
-                } actions: {
+                ConnectionCard(
+                    server: session.server, symbol: "lock.fill", symbolColor: .secondary,
+                    title: "Sign in to use this server", message: AppModel.lockedMessage
+                ) {
                     Button("Sign In…") { model.account.beginSignIn() }
+                        .buttonStyle(.borderedProminent)
                         .keyboardShortcut(.defaultAction)
                     Button("Edit…", action: edit)
                 }
@@ -108,28 +205,28 @@ struct ServerDetailView: View {
                     connected(connection)
                 }
             case .connecting:
-                VStack(spacing: 12) {
-                    ProgressView()
-                    Text("Connecting to \(session.server.host)…")
-                        .foregroundStyle(.secondary)
+                ConnectionCard(server: session.server, message: "Connecting…") {
+                    ProgressView().controlSize(.small)
+                    Button("Cancel") { session.disconnect() }
                 }
             case .disconnected:
-                ContentUnavailableView {
-                    Label(session.server.displayName, systemImage: "server.rack")
-                } description: {
-                    Text(session.server.address)
-                } actions: {
-                    Button("Connect") { Task { await session.connect() } }
-                        .keyboardShortcut(.defaultAction)
+                ConnectionCard(server: session.server) {
+                    Button {
+                        Task { await session.connect() }
+                    } label: {
+                        Label("Connect", systemImage: "bolt.fill").padding(.horizontal, 6)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
                     Button("Edit…", action: edit)
                 }
             case .failed(let message):
-                ContentUnavailableView {
-                    Label("Could not connect", systemImage: "exclamationmark.triangle")
-                } description: {
-                    Text(message)
-                } actions: {
+                ConnectionCard(
+                    server: session.server, symbol: "exclamationmark.triangle.fill", symbolColor: .orange,
+                    title: "Could not connect", message: message
+                ) {
                     Button("Try Again") { Task { await session.connect() } }
+                        .buttonStyle(.borderedProminent)
                         .keyboardShortcut(.defaultAction)
                     Button("Edit…", action: edit)
                 }
@@ -146,9 +243,10 @@ struct ServerDetailView: View {
                     Button {
                         session.disconnect()
                     } label: {
-                        Label("Disconnect", systemImage: "bolt.slash")
+                        Label("Disconnect", systemImage: "power")
+                            .labelStyle(.titleAndIcon)
                     }
-                    .help("Disconnect from this server")
+                    .help("Close the connection to this server")
                 }
             }
         }
