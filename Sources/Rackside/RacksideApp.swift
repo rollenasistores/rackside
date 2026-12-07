@@ -8,11 +8,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    /// The website hands a sign-in back through rackside://auth.
-    func application(_ application: NSApplication, open urls: [URL]) {
-        for url in urls { NotificationCenter.default.post(name: .accountURL, object: url) }
-    }
-
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
 
@@ -22,18 +17,18 @@ struct RacksideApp: App {
     @State private var model = AppModel()
 
     var body: some Scene {
-        // One window: a sign-in link from the browser comes back to it instead of opening another.
-        Window("Rackside", id: "main") {
+        WindowGroup("Rackside") {
             ContentView()
                 .environment(model)
                 .frame(minWidth: 900, minHeight: 560)
                 .task { await model.account.refresh() }
-                .onReceive(NotificationCenter.default.publisher(for: .accountURL)) { note in
-                    guard let url = note.object as? URL else { return }
-                    Task { await model.account.handle(url) }
-                }
+                // The website hands a sign-in back through rackside://auth. The window that is already
+                // open takes it, so no second window appears.
+                .onOpenURL { url in Task { await model.account.handle(url) } }
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         }
         .defaultSize(width: 1180, height: 760)
+
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("New Server…") {
@@ -47,5 +42,4 @@ struct RacksideApp: App {
 
 extension Notification.Name {
     static let newServer = Notification.Name("app.rackside.newServer")
-    static let accountURL = Notification.Name("app.rackside.accountURL")
 }
