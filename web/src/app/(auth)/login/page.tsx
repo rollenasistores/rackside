@@ -6,7 +6,11 @@ import { Card } from "@/components/shell";
 import { login } from "@/lib/actions";
 import { safeNext } from "@/lib/api";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: "Sign in to your Rackside account to manage your Macs and use more than 2 servers.",
+  alternates: { canonical: "/login" },
+};
 
 async function Form({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = safeNext((await searchParams).next);

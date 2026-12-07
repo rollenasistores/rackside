@@ -6,7 +6,7 @@ import { Card, Footer, Header } from "@/components/shell";
 import { approveApp, logout } from "@/lib/actions";
 import { currentUser } from "@/lib/api";
 
-export const metadata: Metadata = { title: "Sign in to the app" };
+export const metadata: Metadata = { title: "Sign in to the app", robots: { index: false, follow: false } };
 
 type Params = { challenge?: string; state?: string; device?: string };
 

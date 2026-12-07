@@ -2,7 +2,68 @@ import Image from "next/image";
 import Link from "next/link";
 import { Footer, Header, NavLink } from "@/components/shell";
 import { Showcase } from "@/components/showcase";
-import { site } from "@/lib/site";
+import type { Metadata } from "next";
+import { faq, site } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: { absolute: `${site.name}: a Mac app for managing Linux servers over SSH` },
+  description: site.description,
+  alternates: { canonical: "/" },
+};
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${site.url}/#website`,
+      url: site.url,
+      name: site.name,
+      description: site.description,
+      inLanguage: "en",
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${site.url}/#app`,
+      name: site.name,
+      description: site.description,
+      url: site.url,
+      applicationCategory: "DeveloperApplication",
+      applicationSubCategory: "Server management",
+      operatingSystem: "macOS 15 or later",
+      downloadUrl: `${site.repo}/releases/latest`,
+      license: "https://opensource.org/licenses/MIT",
+      isAccessibleForFree: true,
+      codeRepository: site.repo,
+      screenshot: ["overview", "processes", "services", "logs"].map((name) => `${site.url}/shots/${name}.png`),
+      image: `${site.url}/opengraph-image`,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      featureList: [
+        "Live CPU, memory, network and disk stats",
+        "Process manager",
+        "systemd services",
+        "Docker containers, images, volumes and networks",
+        "SFTP file browser and editor",
+        "Terminal",
+        "Journal and log viewer",
+        "Listening ports",
+        "Cron jobs",
+        "Users and groups",
+        "APT and DNF packages",
+        "Jump hosts",
+      ],
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${site.url}/#faq`,
+      mainEntity: faq.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: { "@type": "Answer", text: item.answer },
+      })),
+    },
+  ],
+};
 
 const download = `${site.repo}/releases/latest`;
 
@@ -96,6 +157,7 @@ export default function Home() {
         <span className="hidden sm:contents">
           <NavLink href="/#screens">Screens</NavLink>
           <NavLink href="/#security">Security</NavLink>
+          <NavLink href="/#faq">FAQ</NavLink>
           <NavLink href={site.repo}>GitHub</NavLink>
         </span>
         <NavLink href="/login">Sign in</NavLink>
@@ -103,6 +165,12 @@ export default function Home() {
           Create account
         </Link>
       </Header>
+
+      <script
+        type="application/ld+json"
+        // Escaped so that text in the data can never close the script element.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+      />
 
       <main>
         {/* Hero */}
@@ -148,7 +216,7 @@ export default function Home() {
           <div className="relative mt-14 animate-rise px-3 [animation-delay:240ms] sm:mt-16 sm:px-8">
             <Image
               src="/shots/overview.png"
-              alt="Rackside showing a server's CPU, memory, network and disk usage"
+              alt="The Rackside Mac app showing a Linux server's CPU, memory, network and disk usage over SSH"
               width={2360}
               height={1520}
               priority
@@ -319,6 +387,28 @@ export default function Home() {
               <Link href="/register" className="button-primary relative mt-auto w-full sm:w-fit">
                 Create account
               </Link>
+            </div>
+          </div>
+        </Unit>
+
+        {/* Questions */}
+        <Unit id="faq" number="05" label="Questions">
+          <div className="grid lg:grid-cols-[340px_minmax(0,1fr)]">
+            <div className="border-b border-line px-5 py-12 sm:px-8 lg:border-r lg:border-b-0 lg:py-14">
+              <h2 className="display text-4xl font-bold text-balance sm:text-5xl">Before you download.</h2>
+            </div>
+            <div>
+              {faq.map((item, index) => (
+                <details key={item.question} className={`group border-line px-5 sm:px-8 ${index > 0 ? "border-t" : ""}`}>
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[17px] font-medium transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                    <h3>{item.question}</h3>
+                    <span aria-hidden="true" className="font-mono text-lg text-faint transition-transform group-open:rotate-45">
+                      +
+                    </span>
+                  </summary>
+                  <p className="max-w-2xl pb-6 text-[15px] text-muted text-pretty">{item.answer}</p>
+                </details>
+              ))}
             </div>
           </div>
         </Unit>

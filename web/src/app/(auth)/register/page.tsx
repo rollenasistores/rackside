@@ -6,7 +6,11 @@ import { Card } from "@/components/shell";
 import { register } from "@/lib/actions";
 import { safeNext } from "@/lib/api";
 
-export const metadata: Metadata = { title: "Create account" };
+export const metadata: Metadata = {
+  title: "Create account",
+  description: "Create a free Rackside account to manage an unlimited number of Linux servers from your Mac.",
+  alternates: { canonical: "/register" },
+};
 
 async function Form({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = safeNext((await searchParams).next);

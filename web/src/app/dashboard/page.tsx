@@ -6,7 +6,7 @@ import { logout, revokeDevice } from "@/lib/actions";
 import { api, currentUser, sessionToken, type Device } from "@/lib/api";
 import { site } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Account" };
+export const metadata: Metadata = { title: "Account", robots: { index: false, follow: false } };
 
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 
