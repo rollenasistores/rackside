@@ -81,12 +81,19 @@ const footerLinks: { title: string; links: [string, string][] }[] = [
       ["License (MIT)", `${site.repo}/blob/main/LICENSE`],
     ],
   },
+  {
+    title: "Legal",
+    links: [
+      ["Privacy policy", "/privacy"],
+      ["Terms of use", "/terms"],
+    ],
+  },
 ];
 
 export function Footer() {
   return (
     <footer className="mt-auto border-t border-line">
-      <div className="mx-auto grid w-full max-w-[1200px] gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+      <div className="mx-auto grid w-full max-w-[1200px] gap-10 px-5 py-14 sm:px-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
         <div>
           <Logo />
           <p className="mt-4 max-w-xs text-sm text-muted text-pretty">

@@ -10,17 +10,30 @@ export function AccountForm({
   fields,
   submit,
   next,
+  hidden,
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>;
   fields: Field[];
   submit: string;
   next?: string;
+  hidden?: Record<string, string>;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
+
+  if (state.done) {
+    return (
+      <p role="status" className="rounded-lg border border-line bg-raised px-4 py-3 text-[15px] text-pretty">
+        {state.done}
+      </p>
+    );
+  }
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
       {next ? <input type="hidden" name="next" value={next} /> : null}
+      {Object.entries(hidden ?? {}).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       {fields.map((field) => {
         const error = state.errors?.[field.name]?.[0];
         return (

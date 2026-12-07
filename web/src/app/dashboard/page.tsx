@@ -2,15 +2,23 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Footer, Header } from "@/components/shell";
-import { logout, revokeDevice } from "@/lib/actions";
-import { api, currentUser, sessionToken, type Device } from "@/lib/api";
+import { logout, resendVerification, revokeDevice } from "@/lib/actions";
+import { api, currentUser, emailEnabled, sessionToken, type Device } from "@/lib/api";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Account", robots: { index: false, follow: false } };
 
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 
-async function Account() {
+const notices: Record<string, string> = {
+  verified: "Your email address is confirmed.",
+  invalid: "That confirmation link is not valid any more. Send a new one below.",
+  sent: "A new confirmation email is on its way.",
+  wait: "Wait a minute before asking for another email.",
+};
+
+async function Account({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
+  const { notice } = await searchParams;
   const user = await currentUser();
   if (!user) redirect("/login");
   const result = await api<{ devices: Device[] }>("/devices", { token: await sessionToken() });
@@ -20,6 +28,28 @@ async function Account() {
     <>
       <h1 className="text-3xl font-semibold tracking-tight">Hello, {user.name}</h1>
       <p className="mt-2 text-muted">{user.email}</p>
+
+      {notice && notices[notice] ? (
+        <p role="status" className="mt-6 rounded-lg border border-line bg-raised px-4 py-3 text-sm">
+          {notices[notice]}
+        </p>
+      ) : null}
+
+      {!user.email_verified && (await emailEnabled()) ? (
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-amber/40 p-5">
+          <div>
+            <h2 className="font-medium">Confirm your email address</h2>
+            <p className="mt-1 text-[15px] text-muted">
+              We sent a link to {user.email}. Confirming it lets you reset your password later.
+            </p>
+          </div>
+          <form action={resendVerification}>
+            <button type="submit" className="button-secondary h-9 px-3.5">
+              Send it again
+            </button>
+          </form>
+        </section>
+      ) : null}
 
       <section className="mt-10 rounded-lg border border-line p-6">
         <h2 className="font-medium">Your plan</h2>
@@ -35,7 +65,7 @@ async function Account() {
         {devices.length === 0 ? (
           <div className="mt-2 text-[15px] text-muted">
             <p>No Mac is signed in yet. Open {site.name}, then choose Sign In from the sidebar.</p>
-            <a href={`${site.repo}/releases/latest`} className="button-secondary mt-4">
+            <a href={`${site.repo}/releases/latest/download/Rackside.dmg`} className="button-secondary mt-4">
               Download for Mac
             </a>
           </div>
@@ -65,7 +95,7 @@ async function Account() {
   );
 }
 
-export default function DashboardPage() {
+export default function DashboardPage(props: { searchParams: Promise<{ notice?: string }> }) {
   return (
     <>
       <Header>
@@ -77,7 +107,7 @@ export default function DashboardPage() {
       </Header>
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-14">
         <Suspense fallback={<p className="text-muted">Loading your account…</p>}>
-          <Account />
+          <Account searchParams={props.searchParams} />
         </Suspense>
       </main>
       <Footer />

@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 const API_URL = process.env.API_URL ?? "http://127.0.0.1:8000";
 const SESSION_COOKIE = "rackside_session";
 
-export type User = { id: number; name: string; email: string; server_limit: number | null };
+export type User = { id: number; name: string; email: string; email_verified: boolean; server_limit: number | null };
 export type Device = { id: number; name: string; signed_in_at: string; last_used_at: string | null };
 
 export type ApiResult<T> =
@@ -78,6 +78,12 @@ export async function currentUser(): Promise<User | null> {
   if (!token) return null;
   const result = await api<{ user: User }>("/me", { token });
   return result.ok ? result.data.user : null;
+}
+
+/** Whether the service can send email, which password reset and address confirmation need. */
+export async function emailEnabled(): Promise<boolean> {
+  const result = await api<{ email: boolean }>("/features");
+  return result.ok && result.data.email;
 }
 
 /** Only paths on this site are followed after sign-in. */

@@ -75,6 +75,8 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 
 Sign-in with GitHub is optional: set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in `deploy/.env` and register `<SITE_URL>/auth/github/callback` as the callback of a GitHub OAuth App, or of a GitHub App with read access to email addresses. The button appears once both values are set.
 
+Password reset and email confirmation need a way to send email: set `MAIL_MAILER=smtp` and the other `MAIL_` values in `deploy/.env`. Until then both are switched off and the links to them are hidden.
+
 Accounts live in one SQLite file on the `data` volume. `deploy/backup.sh` copies it out, compressed and dated, and keeps the newest 30; run it from cron.
 
 Server limits are set with `RACKSIDE_GUEST_SERVER_LIMIT` and `RACKSIDE_ACCOUNT_SERVER_LIMIT` (unset means no limit) on the API.

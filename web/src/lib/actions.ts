@@ -3,7 +3,13 @@
 import { redirect } from "next/navigation";
 import { api, endSession, safeNext, sessionToken, startSession, type User } from "./api";
 
-export type FormState = { message?: string; errors?: Record<string, string[]>; values?: Record<string, string> };
+export type FormState = {
+  message?: string;
+  /** Shown in place of the form once there is nothing more to fill in. */
+  done?: string;
+  errors?: Record<string, string[]>;
+  values?: Record<string, string>;
+};
 
 type Session = { token: string; user: User };
 
@@ -31,6 +37,35 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   if (!result.ok) return { message: result.message, errors: result.errors, values };
   await startSession(result.data.token);
   redirect(safeNext(String(form.get("next") ?? "")));
+}
+
+/** Asks for a reset link. Says the same thing whether or not the address has an account. */
+export async function forgotPassword(_: FormState, form: FormData): Promise<FormState> {
+  const values = { email: String(form.get("email") ?? "") };
+  const result = await api("/password/forgot", { method: "POST", body: values });
+  if (!result.ok && result.status !== 404) return { message: result.message, errors: result.errors, values };
+  return { done: "If that address has an account, a link to choose a new password is on its way. It works for an hour." };
+}
+
+export async function resetPassword(_: FormState, form: FormData): Promise<FormState> {
+  const result = await api("/password/reset", {
+    method: "POST",
+    body: {
+      token: form.get("token"),
+      email: form.get("email"),
+      password: form.get("password"),
+      password_confirmation: form.get("password_confirmation"),
+    },
+  });
+  if (!result.ok) return { message: result.errors.token?.[0] ?? result.message, errors: result.errors };
+  redirect("/login?notice=reset");
+}
+
+export async function resendVerification() {
+  const token = await sessionToken();
+  if (!token) redirect("/login");
+  const result = await api("/email/resend", { method: "POST", token });
+  redirect(`/dashboard?notice=${result.ok ? "sent" : "wait"}`);
 }
 
 export async function logout() {

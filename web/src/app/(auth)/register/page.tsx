@@ -30,6 +30,17 @@ async function Form({ searchParams }: { searchParams: Promise<{ next?: string; e
           { name: "password_confirmation", label: "Password again", type: "password", autoComplete: "new-password" },
         ]}
       />
+      <p className="mt-4 text-[13px] text-faint text-pretty">
+        By creating an account you agree to the{" "}
+        <Link href="/terms" className="underline underline-offset-4 hover:text-foreground">
+          terms
+        </Link>{" "}
+        and the{" "}
+        <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">
+          privacy policy
+        </Link>
+        .
+      </p>
       <p className="mt-6 text-sm text-muted">
         Already have an account?{" "}
         <Link href={{ pathname: "/login", query: { next } }} className="text-foreground underline underline-offset-4">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Notifications\VerifyEmail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -25,6 +26,14 @@ class AuthController extends Controller
         ]);
 
         $user = User::create($data);
+        if (EmailController::enabled()) {
+            try {
+                $user->notify(new VerifyEmail);
+            } catch (\Throwable $error) {
+                // The account exists either way; the confirmation can be sent again from the account page.
+                report($error);
+            }
+        }
 
         return $this->session($user, 201);
     }
