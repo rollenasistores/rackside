@@ -17,7 +17,6 @@ class OAuthTest extends TestCase
         config([
             'app.url' => 'https://rackside.test',
             'rackside.oauth.github' => ['client_id' => 'gh-id', 'client_secret' => 'gh-secret'],
-            'rackside.oauth.google' => ['client_id' => null, 'client_secret' => null],
         ]);
     }
 
@@ -34,6 +33,10 @@ class OAuthTest extends TestCase
     {
         $this->getJson('/api/oauth/providers')->assertOk()->assertExactJson(['providers' => ['github']]);
         $this->getJson('/api/oauth/google/url?state='.str_repeat('a', 32))->assertNotFound();
+
+        config(['rackside.oauth.github.client_secret' => null]);
+        $this->getJson('/api/oauth/providers')->assertOk()->assertExactJson(['providers' => []]);
+        $this->getJson('/api/oauth/github/url?state='.str_repeat('a', 32))->assertNotFound();
         $this->postJson('/api/oauth/gitlab/session', ['code' => 'x'])->assertNotFound();
     }
 

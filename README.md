@@ -73,7 +73,7 @@ cp deploy/.env.example deploy/.env      # set SITE_URL, APP_KEY and RACKSIDE_SIG
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 ```
 
-Sign-in with GitHub and Google is optional: set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, or the `GOOGLE_` pair, in `deploy/.env`, and register `<SITE_URL>/auth/github/callback` or `<SITE_URL>/auth/google/callback` with the provider. A provider's button appears once both of its values are set.
+Sign-in with GitHub is optional: set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in `deploy/.env` and register `<SITE_URL>/auth/github/callback` as the callback of a GitHub OAuth App, or of a GitHub App with read access to email addresses. The button appears once both values are set.
 
 Server limits are set with `RACKSIDE_GUEST_SERVER_LIMIT` and `RACKSIDE_ACCOUNT_SERVER_LIMIT` (unset means no limit) on the API.
 

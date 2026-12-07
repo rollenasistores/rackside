@@ -27,11 +27,10 @@ return [
     'app_code_lifetime' => 5,
 
     /*
-     | Sign-in with another account. A provider is offered only when both of its values are set.
-     | Register the callback as <site>/auth/github/callback or <site>/auth/google/callback.
+     | Sign-in with GitHub. It is offered only when both values are set.
+     | Register the callback as <site>/auth/github/callback.
      */
     'oauth' => [
         'github' => ['client_id' => env('GITHUB_CLIENT_ID'), 'client_secret' => env('GITHUB_CLIENT_SECRET')],
-        'google' => ['client_id' => env('GOOGLE_CLIENT_ID'), 'client_secret' => env('GOOGLE_CLIENT_SECRET')],
     ],
 ];

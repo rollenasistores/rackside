@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { safeNext } from "./api";
 
-export const providers = ["github", "google"] as const;
+export const providers = ["github"] as const;
 export type Provider = (typeof providers)[number];
 
 export function isProvider(value: string): value is Provider {

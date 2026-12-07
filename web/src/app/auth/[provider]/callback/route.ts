@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { api, startSession, type User } from "@/lib/api";
 import { isProvider, takeOAuth } from "@/lib/oauth";
 
-/** Where GitHub or Google sends the person back. Checks the state, trades the code for a session. */
+/** Where GitHub sends the person back. Checks the state, trades the code for a session. */
 export async function GET(request: Request, { params }: { params: Promise<{ provider: string }> }) {
   const { provider } = await params;
   const query = new URL(request.url).searchParams;

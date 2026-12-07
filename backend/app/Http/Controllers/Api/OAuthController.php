@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Sign-in with GitHub or Google. The website sends the person to the provider and brings back
+ * Sign-in with GitHub. The website sends the person to the provider and brings back
  * a code; this exchanges the code, so the client secrets never leave this service.
  */
 class OAuthController extends Controller
@@ -21,11 +21,6 @@ class OAuthController extends Controller
             'authorize' => 'https://github.com/login/oauth/authorize',
             'token' => 'https://github.com/login/oauth/access_token',
             'scope' => 'read:user user:email',
-        ],
-        'google' => [
-            'authorize' => 'https://accounts.google.com/o/oauth2/v2/auth',
-            'token' => 'https://oauth2.googleapis.com/token',
-            'scope' => 'openid email profile',
         ],
     ];
 
@@ -71,7 +66,7 @@ class OAuthController extends Controller
             $this->fail('That sign-in could not be completed. Try again.');
         }
 
-        $profile = $provider === 'github' ? $this->github($token) : $this->google($token);
+        $profile = $this->github($token);
         if ($profile === null) {
             $this->fail('Your '.ucfirst($provider).' account has no verified email address to sign in with.');
         }
@@ -120,22 +115,6 @@ class OAuthController extends Controller
             'id' => (string) $user['id'],
             'name' => mb_substr((string) ($user['name'] ?? $user['login'] ?? 'GitHub user'), 0, 100),
             'email' => strtolower($email),
-        ];
-    }
-
-    /** @return array{id: string, name: string, email: string}|null */
-    private function google(string $token): ?array
-    {
-        $user = Http::withToken($token)->acceptJson()->timeout(10)
-            ->get('https://openidconnect.googleapis.com/v1/userinfo')->json();
-        if (! is_array($user) || ! isset($user['sub'], $user['email']) || ! ($user['email_verified'] ?? false)) {
-            return null;
-        }
-
-        return [
-            'id' => (string) $user['sub'],
-            'name' => mb_substr((string) ($user['name'] ?? 'Google user'), 0, 100),
-            'email' => strtolower($user['email']),
         ];
     }
 

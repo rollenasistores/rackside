@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { api, safeNext } from "@/lib/api";
 import { isProvider, rememberOAuth } from "@/lib/oauth";
 
-/** Starts sign-in with GitHub or Google: remembers a one-time state and sends the person to the provider. */
+/** Starts sign-in with GitHub: remembers a one-time state and sends the person to the provider. */
 export async function GET(request: Request, { params }: { params: Promise<{ provider: string }> }) {
   const { provider } = await params;
   const next = safeNext(new URL(request.url).searchParams.get("next"));
