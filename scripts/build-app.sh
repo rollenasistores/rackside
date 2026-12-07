@@ -9,8 +9,10 @@ if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Applications/Xcode.app ]; then
 fi
 
 VERSION="${VERSION:-0.1.0}"
-swift build -c release --product Rackside
-BIN="$(swift build -c release --show-bin-path)/Rackside"
+# A universal binary (Apple silicon and Intel), without this machine's paths in it.
+FLAGS="-c release --arch arm64 --arch x86_64 -Xswiftc -file-prefix-map -Xswiftc $PWD=. -Xcc -ffile-prefix-map=$PWD=."
+swift build $FLAGS --product Rackside
+BIN="$(swift build $FLAGS --show-bin-path)/Rackside"
 
 APP=build/Rackside.app
 rm -rf "$APP"
