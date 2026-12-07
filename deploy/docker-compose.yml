@@ -17,6 +17,13 @@ services:
       RACKSIDE_GUEST_SERVER_LIMIT: ${RACKSIDE_GUEST_SERVER_LIMIT:-2}
     volumes:
       - data:/data
+    # The base image checks Caddy's admin port, which is not used here.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/api/limits"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
   web:
     build:
