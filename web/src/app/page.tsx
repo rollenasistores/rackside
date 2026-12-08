@@ -180,9 +180,17 @@ const stack = ["Swift", "SwiftUI", "Swift Charts", "Citadel (SSH)", "SwiftTerm",
 
 const distros = ["Ubuntu", "Debian", "Rocky Linux", "AlmaLinux", "Fedora", "Raspberry Pi OS", "Any Linux with SSH"];
 
+/** What to do when macOS will not open the download. */
+const allow = [
+  "In the warning, choose Done. Do not move the file to the Trash.",
+  "Open System Settings › Privacy & Security and scroll down to Security.",
+  "Next to “Rackside was blocked”, choose Open Anyway and enter your password.",
+];
+const allowCommand = "xattr -d com.apple.quarantine ~/Downloads/Rackside.dmg";
+
 const install: { title: string; text: string }[] = [
   { title: "Download", text: "Get Rackside.dmg and open it." },
-  { title: "Drag it to Applications", text: "Then open it from there. The first time, macOS asks you to confirm in System Settings › Privacy & Security, because the app is not notarized by Apple yet." },
+  { title: "Drag it to Applications", text: "Then open it from there. macOS asks you to allow it the first time; the note below shows how." },
   { title: "Add your first server", text: "Press the plus button, enter the host and user, and connect." },
 ];
 
@@ -723,6 +731,35 @@ export default function Home() {
                   </li>
                 ))}
               </ol>
+              <div id="open-anyway" className="scroll-mt-20 border-t border-line px-5 py-9 sm:px-8">
+                <h3 className="text-lg font-semibold tracking-tight">If macOS says it “could not verify” Rackside</h3>
+                <p className="mt-2 max-w-2xl text-[15px] text-muted text-pretty">
+                  This is expected. {site.name} is not notarized by Apple yet, so macOS stops the download, and then
+                  the app, the first time you open each one. To allow it:
+                </p>
+                <ol className="mt-5 max-w-2xl space-y-2.5 text-[15px] text-muted">
+                  {allow.map((step, index) => (
+                    <li key={step} className="flex gap-3">
+                      <span className="font-mono text-sm text-accent">{index + 1}</span>
+                      <span className="text-pretty">{step}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-5 max-w-2xl text-[15px] text-muted text-pretty">
+                  Or run this in Terminal before you open the download, and macOS will not ask at all:
+                </p>
+                <pre className="mt-3 max-w-2xl overflow-x-auto rounded-lg border border-line bg-surface px-4 py-3 font-mono text-[13px] text-foreground">
+                  <code>{allowCommand}</code>
+                </pre>
+                <p className="mt-4 max-w-2xl text-sm text-faint text-pretty">
+                  You only do this once. Later versions install themselves from inside the app. You can check the
+                  download against the checksums on the{" "}
+                  <a href={`${site.repo}/releases/latest`} className="text-muted underline underline-offset-4 hover:text-foreground">
+                    release page
+                  </a>
+                  , or build the app from source.
+                </p>
+              </div>
               <div className="border-t border-line px-5 py-7 sm:px-8">
                 <h3 className="font-mono text-[11px] tracking-[0.16em] text-faint uppercase">Works with</h3>
                 <ul className="mt-4 flex flex-wrap gap-2">
