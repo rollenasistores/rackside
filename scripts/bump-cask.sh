@@ -17,7 +17,7 @@ CASK="$TAP/Casks/rackside.rb"
 SUM="$(curl -fsSL "$REPO/releases/download/v$VERSION/Rackside.dmg" | shasum -a 256 | cut -d' ' -f1)"
 
 sed -i '' -E "s/^  version \".*\"/  version \"$VERSION\"/; s/^  sha256 \".*\"/  sha256 \"$SUM\"/" "$CASK"
-brew style --cask "$CASK"
+brew style rollenasistores/rackside
 
 git -C "$TAP" add Casks/rackside.rb
 git -C "$TAP" -c user.name="$(git config user.name)" -c user.email="$(git config user.email)" commit -m "Rackside $VERSION"
