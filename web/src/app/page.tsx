@@ -1,5 +1,6 @@
 import {
   ArrowSwitchIcon,
+  BellIcon,
   CheckIcon,
   ClockIcon,
   CodeIcon,
@@ -124,7 +125,7 @@ const ticker = [
 const facts = [
   { value: "0", label: "agents to install on the server" },
   { value: "1", label: "SSH connection per server" },
-  { value: "11", label: "screens, from stats to a terminal" },
+  { value: "13", label: "screens, from stats to a terminal" },
   { value: "MIT", label: "licensed, source on GitHub" },
 ];
 
@@ -140,8 +141,12 @@ const features: { icon: Icon; title: string; text: string; points: string[] }[] 
   { icon: ClockIcon, title: "Cron jobs", text: "Schedules in plain words.", points: ["Add, edit, pause, delete", "“Every 15 minutes”, not */15", "System jobs shown too"] },
   { icon: PeopleIcon, title: "Users", text: "Accounts and groups.", points: ["Create, lock and remove", "Set passwords", "Manage group membership"] },
   { icon: PackageIcon, title: "Packages", text: "Updates in one place.", points: ["APT on Debian and Ubuntu", "DNF on Rocky, Alma and Fedora", "Install, remove, upgrade all"] },
+  { icon: ShieldCheckIcon, title: "Firewall", text: "ufw without the syntax.", points: ["Rules in the order they apply", "Add, delete, turn on or off", "Warns before SSH is shut out"] },
+  { icon: LockIcon, title: "Certificates", text: "Know before one expires.", points: ["Let's Encrypt, nginx and Apache", "Days left for each", "Renew with certbot"] },
+  { icon: BellIcon, title: "Alerts", text: "Hear about it first.", points: ["CPU, memory and disk limits", "A lost connection", "Mac notifications, and when it recovers"] },
+  { icon: DeviceDesktopIcon, title: "Menu bar", text: "Every server at a glance.", points: ["State, CPU, memory and load", "Keeps watching with the window closed", "One click to the server"] },
   { icon: ArrowSwitchIcon, title: "Jump hosts", text: "Servers behind a bastion.", points: ["Connect through another server", "Each hop checks its host key", "One click, not a ProxyJump line"] },
-  { icon: KeyIcon, title: "Your SSH setup", text: "Works with what you have.", points: ["Ed25519, ECDSA and RSA keys", "Encrypted keys and passwords", "Import from ~/.ssh/config"] },
+  { icon: KeyIcon, title: "Your SSH setup", text: "Works with what you have.", points: ["Ed25519, ECDSA and RSA keys", "SSH agents, 1Password included", "Import from ~/.ssh/config"] },
   { icon: SearchIcon, title: "Groups and search", text: "A fleet you can find things in.", points: ["Group by environment", "Tag servers", "Search name, host, group or tag"] },
   { icon: ShieldLockIcon, title: "sudo, handled", text: "Root actions without a root login.", points: ["Uses your sudo password", "Kept in the Keychain", "Only when an action needs it"] },
 ];
