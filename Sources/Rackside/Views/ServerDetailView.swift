@@ -2,7 +2,7 @@ import RacksideCore
 import SwiftUI
 
 enum DetailTab: String, CaseIterable, Identifiable {
-    case overview, processes, services, docker, files, terminal, logs, ports, cron, users, packages
+    case overview, processes, services, docker, files, terminal, logs, ports, cron, users, packages, firewall, certificates
 
     var id: String { rawValue }
 
@@ -19,6 +19,8 @@ enum DetailTab: String, CaseIterable, Identifiable {
         case .cron: "Cron Jobs"
         case .users: "Users"
         case .packages: "Packages"
+        case .firewall: "Firewall"
+        case .certificates: "Certificates"
         }
     }
 
@@ -35,6 +37,8 @@ enum DetailTab: String, CaseIterable, Identifiable {
         case .cron: "clock.arrow.circlepath"
         case .users: "person.2"
         case .packages: "archivebox"
+        case .firewall: "shield.lefthalf.filled"
+        case .certificates: "lock.doc"
         }
     }
 }
@@ -44,6 +48,7 @@ extension DetailTab {
     static let groups: [(title: String, tabs: [DetailTab])] = [
         ("Monitor", [.overview, .processes, .services, .logs, .ports]),
         ("Manage", [.docker, .files, .cron, .users, .packages]),
+        ("Secure", [.firewall, .certificates]),
         ("Access", [.terminal]),
     ]
 
@@ -266,6 +271,8 @@ struct ServerDetailView: View {
                 case .terminal: TerminalPane(session: session)
                 case .logs: LogsView(connection: connection)
                 case .ports: PortsView(connection: connection)
+                case .firewall: FirewallView(connection: connection)
+                case .certificates: CertificatesView(connection: connection)
                 case .cron: CronView(connection: connection)
                 case .users: UsersView(connection: connection)
                 case .packages: PackagesView(connection: connection)

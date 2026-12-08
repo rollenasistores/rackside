@@ -16,6 +16,8 @@ Nothing is installed on the server. Rackside logs in over SSH, runs ordinary com
 - **Terminal**: tabbed shells on the same connection.
 - **Logs**: the systemd journal by level, or any log file under `/var/log`, with live follow and filtering.
 - **Ports**: listening ports with the process behind each one and whether other machines can reach it, plus open connections.
+- **Firewall**: the ufw firewall: whether it is on, its rules in order, add and delete rules, turn it on or off. Rackside warns before a change that would shut SSH out.
+- **Certificates**: the TLS certificates Let's Encrypt, nginx and Apache use, with the days each has left; renew a Let's Encrypt one with certbot.
 - **Cron jobs**: add, edit, pause and delete scheduled jobs for the login user or root, with schedules explained in plain words. Comments and variables in the crontab are left as they are. Jobs in `/etc/crontab` and `/etc/cron.d` are listed for reference.
 - **Users**: create, edit, lock and delete users, set passwords, manage group membership, create and delete groups.
 - **Packages**: installed packages and available updates with APT (Debian, Ubuntu) or DNF (AlmaLinux, Rocky, Fedora); refresh, upgrade, search, install, remove.
@@ -56,7 +58,7 @@ Homebrew asks you to trust the tap the first time. Installed this way, Rackside 
 
 - macOS 15 or later. Developed and tested on Apple Silicon.
 - Xcode to build (developed with Xcode 27).
-- A Linux server reachable over SSH. Services and the journal need systemd, Docker needs the `docker` CLI, Ports needs `ss` (iproute2), and Packages needs APT or DNF.
+- A Linux server reachable over SSH. Services and the journal need systemd, Docker needs the `docker` CLI, Ports needs `ss` (iproute2), Packages needs APT or DNF, Firewall needs `ufw`, and Certificates needs `openssl`.
 
 ## Build and run
 
@@ -155,6 +157,7 @@ npm run render     # writes four videos into video/out
 - System cron jobs (`/etc/crontab`, `/etc/cron.d`) are read-only; edit those files in Files.
 - Package operations show their output when they finish, not line by line.
 - Tested against Ubuntu 24.04, and Packages also against Rocky Linux 9. Other distributions should work but are not covered by tests.
+- Firewall covers ufw only; firewalld and hand-written nftables or iptables rules are not shown. New rules are for incoming connections. Certificates are found in `/etc/letsencrypt/live` and in nginx and Apache configuration; other places (Caddy, Traefik, containers) are not searched. Renewing has only been tested as far as running certbot, not against a real Let's Encrypt certificate.
 - Alerts only cover servers Rackside is connected to while it is running; nothing runs on the server, so a closed app sees nothing. The Settings window and notification delivery have not been covered by automated tests.
 - Builds are signed ad hoc. To hand the app to other people without a Gatekeeper warning it must be signed with a Developer ID certificate and notarised.
 
@@ -168,7 +171,7 @@ npm run render     # writes four videos into video/out
 | `Sources/Rackside/Views` | SwiftUI screens. |
 | `Tests/RacksideCoreTests` | Parser tests. Run anywhere. |
 | `Tests/RacksideLiveTests` | Tests against a real server. Skipped unless `RACKSIDE_LIVE=1`. |
-| `dev/test-server` | A disposable Ubuntu container with sshd, systemd and the Docker CLI. |
+| `dev/test-server` | A disposable Ubuntu container with sshd, systemd, the Docker CLI, ufw and two sample certificates. |
 | `backend` | The account API: Laravel, Sanctum tokens, SQLite by default. |
 | `web` | The website: Next.js. It also passes `/api` on to the backend, so one domain serves both. |
 | `deploy` | Docker Compose for the website and API. |
