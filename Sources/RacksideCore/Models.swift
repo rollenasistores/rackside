@@ -5,6 +5,8 @@ import Foundation
 public enum AuthMethod: String, Codable, CaseIterable, Sendable {
     case password
     case privateKey
+    /// A key held by an SSH agent, such as the system's or 1Password's.
+    case agent
 }
 
 /// A saved connection profile. Secrets (password, key passphrase) are never stored here;
@@ -16,7 +18,8 @@ public struct Server: Identifiable, Codable, Hashable, Sendable {
     public var port: Int
     public var username: String
     public var auth: AuthMethod
-    /// Path to an OpenSSH private key, e.g. `~/.ssh/id_ed25519`. Only used when `auth == .privateKey`.
+    /// Path to an OpenSSH private key, e.g. `~/.ssh/id_ed25519`. With `auth == .agent` it only
+    /// says which of the agent's keys to try first.
     public var keyPath: String
     public var tags: [String]
     /// Sidebar section the server is listed under. Empty for none.

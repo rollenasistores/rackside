@@ -100,6 +100,7 @@ struct ServerEditor: View {
                 Section("Authentication") {
                     Picker("Method", selection: $server.auth) {
                         Text("SSH key").tag(AuthMethod.privateKey)
+                        Text("SSH agent").tag(AuthMethod.agent)
                         Text("Password").tag(AuthMethod.password)
                     }
                     .pickerStyle(.segmented)
@@ -112,6 +113,14 @@ struct ServerEditor: View {
                         }
                         SecureField("Passphrase", text: $passphrase, prompt: Text("Only if the key has one"))
                         Text("Ed25519, ECDSA and RSA keys in OpenSSH format are supported. Leave the path empty to use your default key.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    case .agent:
+                        HStack {
+                            TextField("Preferred key", text: $server.keyPath, prompt: Text("Optional, e.g. ~/.ssh/id_ed25519.pub"))
+                            Button("Choose…", action: chooseKey)
+                        }
+                        Text("Signs in with a key held by your SSH agent, so the key never leaves it. Rackside uses the agent named by IdentityAgent in ~/.ssh/config (1Password, Secretive), or the system agent otherwise. With several keys in the agent, name a public key file to try that one first.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     case .password:
@@ -145,7 +154,7 @@ struct ServerEditor: View {
         panel.showsHiddenFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a private key (not the .pub file)"
+        panel.message = server.auth == .agent ? "Choose the public key (.pub) of the agent key to try first" : "Choose a private key (not the .pub file)"
         if panel.runModal() == .OK, let url = panel.url {
             server.keyPath = NSString(string: url.path).abbreviatingWithTildeInPath
         }

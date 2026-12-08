@@ -28,6 +28,7 @@ enum SSHConnectionError: LocalizedError {
     case keyUnreadable(path: String)
     case unsupportedKey(String)
     case wrongPassphrase
+    case agentKeysRejected(Int)
     case sudoNeedsPassword
     case sudoRejectedPassword
     case jumpHost(String)
@@ -41,6 +42,10 @@ enum SSHConnectionError: LocalizedError {
         case .keyUnreadable(let path): "The private key at \(path) could not be read."
         case .unsupportedKey(let detail): detail
         case .wrongPassphrase: "The private key could not be decrypted. Check the passphrase."
+        case .agentKeysRejected(let count):
+            count == 1
+                ? "The server did not accept the key in your SSH agent."
+                : "The server did not accept any of the \(count) keys tried from your SSH agent."
         case .sudoNeedsPassword:
             "This needs administrator rights, and sudo asked for a password. Connect as root, allow passwordless sudo for this user, or use password authentication so Rackside can answer sudo."
         case .sudoRejectedPassword: "sudo did not accept this account's password."
@@ -116,28 +121,41 @@ final class SSHConnection: @unchecked Sendable {
         trustedHostKey: String?,
         through jump: SSHConnection? = nil
     ) async throws -> SSHConnection {
-        let authentication = try authenticationMethod(for: server, password: password, passphrase: passphrase)
-        let checker = HostKeyChecker(trusted: trustedHostKey)
+        // An agent can hold several keys. Each is tried on its own connection.
+        let methods = server.auth == .agent
+            ? try AgentAuthentication.methods(for: server)
+            : [try authenticationMethod(for: server, password: password, passphrase: passphrase)]
+        var checker = HostKeyChecker(trusted: trustedHostKey)
         do {
-            let client: SSHClient
-            if let jump {
-                // The jump host opens a TCP channel to the target; the SSH session inside it is end to end.
-                client = try await jump.client.jump(to: SSHClientSettings(
-                    host: server.host,
-                    port: server.port,
-                    authenticationMethod: { authentication },
-                    hostKeyValidator: .custom(checker)
-                ))
-            } else {
-                client = try await SSHClient.connect(
-                    host: server.host,
-                    port: server.port,
-                    authenticationMethod: authentication,
-                    hostKeyValidator: .custom(checker),
-                    reconnect: .never,
-                    connectTimeout: .seconds(15)
-                )
+            var opened: SSHClient?
+            for (index, authentication) in methods.enumerated() {
+                checker = HostKeyChecker(trusted: trustedHostKey)
+                do {
+                    if let jump {
+                        // The jump host opens a TCP channel to the target; the SSH session inside it is end to end.
+                        opened = try await jump.client.jump(to: SSHClientSettings(
+                            host: server.host,
+                            port: server.port,
+                            authenticationMethod: { authentication },
+                            hostKeyValidator: .custom(checker)
+                        ))
+                    } else {
+                        opened = try await SSHClient.connect(
+                            host: server.host,
+                            port: server.port,
+                            authenticationMethod: authentication,
+                            hostKeyValidator: .custom(checker),
+                            reconnect: .never,
+                            connectTimeout: .seconds(15)
+                        )
+                    }
+                    break
+                } catch SSHClientError.allAuthenticationOptionsFailed where server.auth == .agent {
+                    // This key was refused; the next one may not be.
+                    if index == methods.count - 1 { throw SSHConnectionError.agentKeysRejected(methods.count) }
+                }
             }
+            guard let client = opened else { throw SSHConnectionError.agentKeysRejected(methods.count) }
             return SSHConnection(
                 server: server,
                 client: client,
@@ -167,6 +185,10 @@ final class SSHConnection: @unchecked Sendable {
         switch server.auth {
         case .password:
             return .passwordBased(username: server.username, password: password ?? "")
+
+        case .agent:
+            // Handled before this is called: an agent offers several keys, not one.
+            throw SSHAgentError.unavailable
 
         case .privateKey:
             let candidates = server.keyPath.isEmpty ? defaultKeyPaths : [server.keyPath]

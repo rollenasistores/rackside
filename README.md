@@ -20,7 +20,7 @@ Nothing is installed on the server. Rackside logs in over SSH, runs ordinary com
 - **Users**: create, edit, lock and delete users, set passwords, manage group membership, create and delete groups.
 - **Packages**: installed packages and available updates with APT (Debian, Ubuntu) or DNF (AlmaLinux, Rocky, Fedora); refresh, upgrade, search, install, remove.
 - **Servers**: organised in groups, searchable by name, host, group or tag. Connections that drop are retried automatically.
-- **Connections**: Ed25519, ECDSA and RSA keys or a password; servers behind a jump host; new servers can be filled in from `~/.ssh/config`.
+- **Connections**: Ed25519, ECDSA and RSA keys, keys held by an SSH agent (the system's, or one named by `IdentityAgent` such as 1Password's), or a password; servers behind a jump host; new servers can be filled in from `~/.ssh/config`.
 - **Accounts**: two servers without an account, no limit after signing in with a free one. See [Accounts](#accounts).
 
 ## Install
@@ -145,7 +145,8 @@ npm run render     # writes four videos into video/out
 
 ## Known limits
 
-- Private keys must be in OpenSSH format (`-----BEGIN OPENSSH PRIVATE KEY-----`). `ssh-agent` and hardware keys are not supported. RSA login can be refused by servers that have disabled the old `ssh-rsa` signature; use Ed25519 or ECDSA.
+- Private key files must be in OpenSSH format (`-----BEGIN OPENSSH PRIVATE KEY-----`). RSA login, from a file or an agent, can be refused by servers that have disabled the old `ssh-rsa` signature; use Ed25519 or ECDSA.
+- With an SSH agent, the first `IdentityAgent` in `~/.ssh/config` is used whatever host it is listed under, then `SSH_AUTH_SOCK`. Up to five of the agent's keys are tried, each on its own connection. Agent sign-in is tested against OpenSSH's `ssh-agent`; other agents speak the same protocol but are not covered by tests. Certificates and FIDO keys in an agent are skipped.
 - From `~/.ssh/config`, only `HostName`, `User`, `Port`, `IdentityFile` and `ProxyJump` are read, and only when you import a host into a new server. `Include` and `Match` are not followed.
 - A failed connection attempt is only closed by the server when its login grace time ends. Many failed attempts in a row can make sshd refuse new connections for a couple of minutes.
 - The file editor opens UTF-8 text files up to 512 KB.
