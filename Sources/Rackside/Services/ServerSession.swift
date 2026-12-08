@@ -50,16 +50,34 @@ final class ServerSession: Identifiable {
     /// Whether the account's server limit keeps this server from connecting.
     private let isLocked: () -> Bool
 
+    /// Decides when a reading is worth a notification.
+    private var alerts = AlertTracker()
+    private let alertSettings: () -> AlertSettings
+    private let onAlert: (AlertEvent) -> Void
+    private let onConnected: () -> Void
+
     init(
         server: Server,
         lookup: @escaping (UUID) -> Server? = { _ in nil },
-        isLocked: @escaping () -> Bool = { false }
+        isLocked: @escaping () -> Bool = { false },
+        alertSettings: @escaping () -> AlertSettings = { AlertSettings() },
+        onAlert: @escaping (AlertEvent) -> Void = { _ in },
+        onConnected: @escaping () -> Void = {}
     ) {
+        self.onConnected = onConnected
         self.server = server
         self.serverID = server.id
         self.lookup = lookup
         self.isLocked = isLocked
+        self.alertSettings = alertSettings
+        self.onAlert = onAlert
     }
+
+    /// True while something about this server has been reported and has not recovered.
+    var hasAlert: Bool { !alerts.active.isEmpty }
+
+    /// What is wrong, in words, for a tooltip.
+    var alertSummary: String { alerts.active.map(\.label).sorted().joined(separator: ", ") }
 
     var isConnected: Bool { state == .connected }
     var cpuPercent: Double? { history.last?.cpuPercent }
@@ -94,6 +112,8 @@ final class ServerSession: Identifiable {
             }
             self.connection = connection
             state = .connected
+            alerts.connection(lost: false, server: server.displayName, settings: alertSettings()).forEach(onAlert)
+            onConnected()
             connection.onDisconnect { [weak self] in
                 Task { @MainActor in self?.connectionLost(generation: generation) }
             }
@@ -158,6 +178,8 @@ final class ServerSession: Identifiable {
         latest = nil
         history = []
         previousSample = nil
+        // Disconnecting on purpose is not a problem to report, and ends any that were.
+        alerts.reset()
         Task { await connection?.close() }
     }
 
@@ -172,6 +194,7 @@ final class ServerSession: Identifiable {
         previousSample = nil
         let lost = "The connection to \(server.displayName) was lost."
         state = .failed(lost)
+        alerts.connection(lost: true, server: server.displayName, settings: alertSettings()).forEach(onAlert)
         Task {
             // `connect()` bumps the generation itself, so track the one this loop last produced.
             var expected = generation
@@ -249,6 +272,11 @@ final class ServerSession: Identifiable {
         ))
         nextPointID += 1
         if history.count > 90 { history.removeFirst(history.count - 90) }
+
+        alerts.observe(
+            server: server.displayName, cpu: cpu, memory: sample.memoryUsedFraction * 100,
+            disks: sample.disks, at: now, settings: alertSettings()
+        ).forEach(onAlert)
     }
 }
 
@@ -261,6 +289,10 @@ final class AppModel {
     private var sessions: [UUID: ServerSession] = [:]
     let account = AccountStore()
     let updates = Updater()
+    let alerts = AlertCenter()
+
+    /// True while any server has a problem that has been reported and has not recovered.
+    var hasAlert: Bool { sessions.values.contains { $0.hasAlert } }
 
     /// Whether another server fits within the account's limit.
     var canAddServer: Bool {
@@ -297,6 +329,14 @@ final class AppModel {
             self?.servers.first { $0.id == id }
         } isLocked: { [weak self] in
             self?.isLocked(server) ?? false
+        } alertSettings: { [weak self] in
+            self?.alerts.settings ?? AlertSettings()
+        } onAlert: { [weak self] event in
+            self?.alerts.post(event, for: server)
+        } onConnected: { [weak self] in
+            // The first connection is when watching starts, so that is when macOS is asked.
+            guard let alerts = self?.alerts, alerts.settings.enabled, alerts.permitted == nil else { return }
+            alerts.askPermission()
         }
         sessions[server.id] = session
         return session

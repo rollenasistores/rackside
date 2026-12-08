@@ -8,7 +8,7 @@ if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Applications/Xcode.app ]; then
     export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 fi
 
-VERSION="${VERSION:-0.1.1}"
+VERSION="${VERSION:-0.1.2}"
 # A universal binary (Apple silicon and Intel), without this machine's paths in it.
 FLAGS="-c release --arch arm64 --arch x86_64 -Xswiftc -file-prefix-map -Xswiftc $PWD=. -Xcc -ffile-prefix-map=$PWD=."
 swift build $FLAGS --product Rackside

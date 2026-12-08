@@ -20,6 +20,8 @@ Nothing is installed on the server. Rackside logs in over SSH, runs ordinary com
 - **Users**: create, edit, lock and delete users, set passwords, manage group membership, create and delete groups.
 - **Packages**: installed packages and available updates with APT (Debian, Ubuntu) or DNF (AlmaLinux, Rocky, Fedora); refresh, upgrade, search, install, remove.
 - **Servers**: organised in groups, searchable by name, host, group or tag. Connections that drop are retried automatically.
+- **Alerts**: a Mac notification when CPU or memory stays over a limit, a disk fills up or a connection drops, and another when it recovers. Limits are in Settings (⌘,).
+- **Menu bar**: every server with its state, CPU, memory and load. Rackside keeps running there when its window is closed, so alerts keep arriving.
 - **Connections**: Ed25519, ECDSA and RSA keys, keys held by an SSH agent (the system's, or one named by `IdentityAgent` such as 1Password's), or a password; servers behind a jump host; new servers can be filled in from `~/.ssh/config`.
 - **Accounts**: two servers without an account, no limit after signing in with a free one. See [Accounts](#accounts).
 
@@ -153,6 +155,7 @@ npm run render     # writes four videos into video/out
 - System cron jobs (`/etc/crontab`, `/etc/cron.d`) are read-only; edit those files in Files.
 - Package operations show their output when they finish, not line by line.
 - Tested against Ubuntu 24.04, and Packages also against Rocky Linux 9. Other distributions should work but are not covered by tests.
+- Alerts only cover servers Rackside is connected to while it is running; nothing runs on the server, so a closed app sees nothing. The Settings window and notification delivery have not been covered by automated tests.
 - Builds are signed ad hoc. To hand the app to other people without a Gatekeeper warning it must be signed with a Developer ID certificate and notarised.
 
 ## Project layout

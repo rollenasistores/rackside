@@ -2,22 +2,35 @@ import AppKit
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        UserDefaults.standard.register(defaults: [AlertCenter.menuBarKey: true])
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Needed when the binary is run directly (`swift run`) instead of from the .app bundle.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    /// With the menu bar item showing, Rackside stays there when its window is closed.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !UserDefaults.standard.bool(forKey: AlertCenter.menuBarKey)
+    }
+
+    /// Clicking the Dock icon with no window open brings the window back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { true }
 }
 
 @main
 struct RacksideApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel()
+    @AppStorage(AlertCenter.menuBarKey) private var showInMenuBar = true
+
+    static let mainWindow = "main"
 
     var body: some Scene {
-        WindowGroup("Rackside") {
+        WindowGroup("Rackside", id: Self.mainWindow) {
             ContentView()
                 .environment(model)
                 .frame(minWidth: 900, minHeight: 560)
@@ -28,6 +41,17 @@ struct RacksideApp: App {
                 .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         }
         .defaultSize(width: 1180, height: 760)
+
+        MenuBarExtra(isInserted: $showInMenuBar) {
+            MenuBarView().environment(model)
+        } label: {
+            Image(systemName: model.hasAlert ? "exclamationmark.triangle.fill" : "server.rack")
+        }
+        .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView().environment(model)
+        }
 
         .commands {
             CommandGroup(after: .appInfo) {

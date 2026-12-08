@@ -167,6 +167,12 @@ private struct ServerRow: View {
                 }
             }
             Spacer(minLength: 0)
+            if session.hasAlert {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .help(session.alertSummary)
+                    .accessibilityLabel("Problem: \(session.alertSummary)")
+            }
             if let cpu = session.cpuPercent {
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(Format.percent(cpu))
