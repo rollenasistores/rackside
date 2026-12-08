@@ -27,21 +27,26 @@ struct ProcessesView: View {
     var body: some View {
         Table(rows, selection: $selection, sortOrder: $sortOrder) {
             TableColumn("PID", value: \.pid) { Text(String($0.pid)).monospacedDigit() }
-                .width(min: 50, ideal: 64, max: 90)
+                .width(min: 50, ideal: 60, max: 72)
             TableColumn("Name", value: \.name)
-                .width(min: 100, ideal: 150)
+                .width(min: 100, ideal: 130, max: 160)
             TableColumn("User", value: \.user)
-                .width(min: 60, ideal: 90, max: 140)
+                .width(min: 60, ideal: 70, max: 90)
             TableColumn("CPU", value: \.cpuPercent) { Text(String(format: "%.1f%%", $0.cpuPercent)).monospacedDigit() }
-                .width(min: 50, ideal: 64, max: 90)
+                .width(min: 50, ideal: 60, max: 72)
             TableColumn("Memory", value: \.residentBytes) { process in
                 Text("\(Format.bytes(process.residentBytes))  (\(String(format: "%.1f%%", process.memoryPercent)))")
                     .monospacedDigit()
             }
-            .width(min: 110, ideal: 140, max: 180)
+            .width(min: 110, ideal: 130, max: 150)
             TableColumn("Command", value: \.command) {
-                Text($0.command).lineLimit(1).help($0.command)
+                Text($0.command)
+                    .font(.system(.callout, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .help($0.command)
             }
+            .width(min: 160, ideal: 420)
         }
         .contextMenu(forSelectionType: Int.self) { ids in
             if !ids.isEmpty {

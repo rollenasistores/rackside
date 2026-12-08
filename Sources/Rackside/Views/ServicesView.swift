@@ -51,7 +51,7 @@ struct ServicesView: View {
             .width(min: 160, ideal: 240)
             TableColumn("State", value: \.sub) { service in
                 Text(service.active == "active" ? service.sub : "\(service.active) (\(service.sub))")
-                    .foregroundStyle(service.isFailed ? .red : .primary)
+                    .foregroundStyle(service.isFailed ? AnyShapeStyle(.red) : service.isRunning ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
             }
             .width(min: 90, ideal: 120, max: 180)
             TableColumn("At boot", value: \.enablement) { Text($0.enablement.isEmpty ? "—" : $0.enablement) }
