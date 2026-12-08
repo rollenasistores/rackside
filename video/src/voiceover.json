@@ -1,0 +1,72 @@
+{
+  "comment": "What is said and when, in seconds. `node voiceover.mjs` speaks each line into src/voice/ and fills in `seconds`.",
+  "lines": [
+    {
+      "id": "alert",
+      "at": 2.2,
+      "text": "Two A M. Your server is on fire.",
+      "seconds": 1.82
+    },
+    {
+      "id": "oldway",
+      "at": 5.4,
+      "text": "The old way? Six terminal tabs, and a lot of typing.",
+      "seconds": 3.91
+    },
+    {
+      "id": "title",
+      "at": 9.9,
+      "text": "Meet Rackside. One connection, the whole server.",
+      "seconds": 3.23
+    },
+    {
+      "id": "overview",
+      "at": 13.5,
+      "text": "See the whole machine at a glance.",
+      "seconds": 2.07
+    },
+    {
+      "id": "processes",
+      "at": 17.2,
+      "text": "Find what is eating your C P U, and quit it.",
+      "seconds": 3.14
+    },
+    {
+      "id": "fixed",
+      "at": 23.1,
+      "text": "Fixed, in two clicks.",
+      "seconds": 1.78
+    },
+    {
+      "id": "services",
+      "at": 26.7,
+      "text": "Start a service again, without the typing.",
+      "seconds": 2.67
+    },
+    {
+      "id": "logs",
+      "at": 30.9,
+      "text": "And watch the logs come back healthy.",
+      "seconds": 2.09
+    },
+    {
+      "id": "more",
+      "at": 34.4,
+      "text": "Plus Docker, files, cron, and a terminal.",
+      "seconds": 3.51
+    },
+    {
+      "id": "ssh",
+      "at": 38.1,
+      "text": "It is just S S H. No agent, nothing to install.",
+      "seconds": 3.35
+    },
+    {
+      "id": "end",
+      "at": 43.3,
+      "text": "Rackside. Free, and open source. Now, go back to sleep.",
+      "seconds": 4.75
+    }
+  ],
+  "voice": "Daniel"
+}

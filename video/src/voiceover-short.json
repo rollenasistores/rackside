@@ -1,0 +1,36 @@
+{
+  "comment": "The voiceover of the short cut.",
+  "lines": [
+    {
+      "id": "short-alert",
+      "at": 0.4,
+      "text": "Two A M. Your server is on fire.",
+      "seconds": 1.82
+    },
+    {
+      "id": "short-title",
+      "at": 2.8,
+      "text": "Meet Rackside.",
+      "seconds": 1.06
+    },
+    {
+      "id": "short-fix",
+      "at": 5.1,
+      "text": "Find what is eating your C P U, and quit it.",
+      "seconds": 3.14
+    },
+    {
+      "id": "short-fixed",
+      "at": 9.5,
+      "text": "Fixed, in two clicks.",
+      "seconds": 1.78
+    },
+    {
+      "id": "short-end",
+      "at": 12.5,
+      "text": "Free, and open source. Now, go back to sleep.",
+      "seconds": 3.79
+    }
+  ],
+  "voice": "Daniel"
+}

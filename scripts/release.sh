@@ -50,3 +50,5 @@ XML
 echo
 echo "Ready. Publish with:"
 echo "  gh release create v$VERSION build/Rackside.dmg $ZIP build/appcast.xml --title \"Rackside $VERSION\" --notes \"...\""
+echo "Then point Homebrew at it:"
+echo "  VERSION=$VERSION ./scripts/bump-cask.sh"

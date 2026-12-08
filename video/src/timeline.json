@@ -1,0 +1,133 @@
+{
+  "comment": "Lengths and moments in beats; 30 beats are one second. The picture and the soundtrack both read this. `scenes` holds each scene's full length; `cuts` are the films made from them: `skip` beats of a scene are left out and the rest plays at `rate`.",
+  "scenes": [
+    {
+      "name": "Alert",
+      "beats": 144
+    },
+    {
+      "name": "OldWay",
+      "beats": 144
+    },
+    {
+      "name": "Title",
+      "beats": 108
+    },
+    {
+      "name": "Demo",
+      "beats": 630
+    },
+    {
+      "name": "More",
+      "beats": 108
+    },
+    {
+      "name": "JustSSH",
+      "beats": 144
+    },
+    {
+      "name": "End",
+      "beats": 198
+    }
+  ],
+  "alerts": [
+    18,
+    44,
+    66
+  ],
+  "demo": {
+    "phases": [
+      0,
+      108,
+      288,
+      396,
+      522
+    ],
+    "clicks": {
+      "processes": 106,
+      "row": 156,
+      "quit": 192,
+      "confirm": 210,
+      "overview": 286,
+      "services": 394,
+      "service": 436,
+      "actions": 466,
+      "start": 488,
+      "logs": 520
+    },
+    "killed": 212,
+    "restarted": 508
+  },
+  "cuts": {
+    "full": [
+      {
+        "name": "Alert",
+        "skip": 0,
+        "rate": 1,
+        "beats": 144
+      },
+      {
+        "name": "OldWay",
+        "skip": 0,
+        "rate": 1,
+        "beats": 144
+      },
+      {
+        "name": "Title",
+        "skip": 0,
+        "rate": 1,
+        "beats": 108
+      },
+      {
+        "name": "Demo",
+        "skip": 0,
+        "rate": 1,
+        "beats": 630
+      },
+      {
+        "name": "More",
+        "skip": 0,
+        "rate": 1,
+        "beats": 108
+      },
+      {
+        "name": "JustSSH",
+        "skip": 0,
+        "rate": 1,
+        "beats": 144
+      },
+      {
+        "name": "End",
+        "skip": 0,
+        "rate": 1,
+        "beats": 198
+      }
+    ],
+    "short": [
+      {
+        "name": "Alert",
+        "skip": 10,
+        "rate": 1.75,
+        "beats": 72
+      },
+      {
+        "name": "Title",
+        "skip": 0,
+        "rate": 1.35,
+        "beats": 72
+      },
+      {
+        "name": "Demo",
+        "skip": 108,
+        "rate": 1.3333333,
+        "beats": 216
+      },
+      {
+        "name": "End",
+        "skip": 0,
+        "rate": 1,
+        "beats": 144
+      }
+    ]
+  }
+}

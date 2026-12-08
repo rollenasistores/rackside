@@ -187,6 +187,7 @@ const allow = [
   "Next to “Rackside was blocked”, choose Open Anyway and enter your password.",
 ];
 const allowCommand = "xattr -d com.apple.quarantine ~/Downloads/Rackside.dmg";
+const brewCommand = "brew install --cask rollenasistores/rackside/rackside";
 
 const install: { title: string; text: string }[] = [
   { title: "Download", text: "Get Rackside.dmg and open it." },
@@ -448,6 +449,30 @@ export default function Home() {
             ))}
           </dl>
         </section>
+
+        {/* The film */}
+        <Unit id="film" number="00" label="Fifty seconds">
+          <Lead
+            title="2:07 AM."
+            muted="Your server is on fire."
+            text="A runaway process found and quit, the service started again, and the logs back to normal."
+          />
+          <div className="px-5 py-8 sm:px-8 sm:py-10">
+            <video
+              controls
+              playsInline
+              preload="none"
+              poster="/launch-poster.jpg"
+              className="aspect-video w-full rounded-xl border border-line bg-surface"
+            >
+              <source src="/launch.mp4" type="video/mp4" />
+            </video>
+            <p className="mt-4 text-sm text-faint text-pretty">
+              The window in the film is an animation of the app&apos;s own screens, drawn so it could be timed to
+              the music. The screenshots further down are the app itself.
+            </p>
+          </div>
+        </Unit>
 
         {/* Screens */}
         <Unit id="screens" number="01" label="Every screen">
@@ -731,6 +756,16 @@ export default function Home() {
                   </li>
                 ))}
               </ol>
+              <div id="homebrew" className="scroll-mt-20 border-t border-line px-5 py-9 sm:px-8">
+                <h3 className="text-lg font-semibold tracking-tight">Or install it with Homebrew</h3>
+                <pre className="mt-4 max-w-2xl overflow-x-auto rounded-lg border border-line bg-surface px-4 py-3 font-mono text-[13px] text-foreground">
+                  <code>{brewCommand}</code>
+                </pre>
+                <p className="mt-4 max-w-2xl text-[15px] text-muted text-pretty">
+                  Homebrew asks you to trust the tap the first time. Installed this way, {site.name} opens without
+                  the warning described below.
+                </p>
+              </div>
               <div id="open-anyway" className="scroll-mt-20 border-t border-line px-5 py-9 sm:px-8">
                 <h3 className="text-lg font-semibold tracking-tight">If macOS says it “could not verify” Rackside</h3>
                 <p className="mt-2 max-w-2xl text-[15px] text-muted text-pretty">
