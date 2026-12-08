@@ -39,7 +39,19 @@ open build/Rackside.app
 
 While developing, `swift run Rackside` also works. Set `RACKSIDE_DATA_DIR=/some/folder` to keep a development run away from your real server list.
 
-## Accounts
+## Releases and updates
+
+The app updates itself with [Sparkle](https://sparkle-project.org). It asks `https://rackside.cloud/appcast.xml` for the newest release, checks that the download is signed with the project's key, replaces itself and reopens.
+
+```sh
+VERSION=0.2.0 ./scripts/release.sh
+```
+
+That builds `Rackside.dmg` (the first install), `Rackside-0.2.0.zip` (what installed copies download) and `appcast.xml` into `build/`, and prints the `gh release create` command that publishes all three. Installed copies see the update within a day, or at once from **Rackside › Check for Updates…**.
+
+The zip is signed with a private key that is not in this repository (`~/.config/rackside/sparkle_private_key`, or `SPARKLE_KEY_FILE`). Its public half is `SUPublicEDKey` in `scripts/build-app.sh`. If you fork the project, make your own pair with Sparkle's `generate_keys` and set `RACKSIDE_UPDATE_KEY` and `RACKSIDE_FEED_URL` when building.
+
+To try an update before publishing, build an older number against a local feed and open it with `--args --check-for-updates`.
 
 Without an account the app holds two servers. Signing in removes the limit. The app opens the website, you sign in or register there, and the website hands the sign-in back to the app through the `rackside://` URL scheme. The code it passes is single-use, expires after five minutes, and only works together with a secret that never left the app.
 

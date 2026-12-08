@@ -17,7 +17,7 @@ const sections: { title: string; body: (string | string[])[] }[] = [
       "The Rackside app talks to your servers directly from your Mac over SSH. Your server list, host names, IP addresses, host keys, commands and files stay on your Mac and are never sent to us.",
       "Passwords and key passphrases are stored in the macOS Keychain. Private keys stay in the files where you keep them.",
       "If you do not sign in, the app never contacts our service.",
-      "Once a day the app asks GitHub whether a newer version exists. That is a request for a public page and carries nothing about you or your servers. You can switch it off in the Rackside menu."
+      "Once a day the app asks this website whether a newer version exists, and downloads an update from GitHub if you accept it. The request carries the app version and nothing about you or your servers. You can switch it off in the Rackside menu."
     ]
   },
   {

@@ -260,7 +260,7 @@ final class AppModel {
     private(set) var servers: [Server] = ServerFile.load()
     private var sessions: [UUID: ServerSession] = [:]
     let account = AccountStore()
-    let updates = UpdateChecker()
+    let updates = Updater()
 
     /// Whether another server fits within the account's limit.
     var canAddServer: Bool {

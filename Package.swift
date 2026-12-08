@@ -11,6 +11,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/orlandos-nl/Citadel.git", from: "0.9.2"),
         .package(url: "https://github.com/migueldeicaza/SwiftTerm.git", exact: "1.99.5"),
+        .package(url: "https://github.com/sparkle-project/Sparkle.git", from: "2.6.0"),
     ],
     targets: [
         // Models, parsers and remote command definitions. No UI, no networking: unit-testable.
@@ -21,6 +22,7 @@ let package = Package(
                 "RacksideCore",
                 .product(name: "Citadel", package: "Citadel"),
                 .product(name: "SwiftTerm", package: "SwiftTerm"),
+                .product(name: "Sparkle", package: "Sparkle"),
             ]
         ),
         .testTarget(name: "RacksideCoreTests", dependencies: ["RacksideCore"]),

@@ -50,14 +50,6 @@ struct ContentView: View {
         }
     }
 
-    private var updateAlertTitle: String {
-        switch model.updates.outcome {
-        case .available(let release): "Rackside \(release.version.description) is available"
-        case .failed: "Could not check for updates"
-        default: "You are up to date"
-        }
-    }
-
     var body: some View {
         @Bindable var model = model
         NavigationSplitView {
@@ -73,32 +65,7 @@ struct ContentView: View {
                 }
             }
             .searchable(text: $search, placement: .sidebar, prompt: "Name, host, group or tag")
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 0) {
-                    if let release = model.updates.available {
-                        UpdateBanner(release: release, updates: model.updates)
-                    }
-                    AccountBar(account: model.account)
-                }
-            }
-            .alert(
-                updateAlertTitle,
-                isPresented: Binding(get: { model.updates.outcome != nil }, set: { if !$0 { model.updates.outcome = nil } }),
-                presenting: model.updates.outcome
-            ) { outcome in
-                if case .available = outcome {
-                    Button("Download") { model.updates.openDownload() }
-                    Button("Later", role: .cancel) {}
-                } else {
-                    Button("OK", role: .cancel) {}
-                }
-            } message: { outcome in
-                switch outcome {
-                case .upToDate(let version): Text("Rackside \(version) is the newest version.")
-                case .available(let release): Text("You have \(UpdateChecker.current?.description ?? "an older version"). Download the new one and replace the app in Applications.")
-                case .failed: Text("GitHub could not be reached. Check your connection and try again.")
-                }
-            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { AccountBar(account: model.account) }
             .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 360)
             .overlay {
                 if model.servers.isEmpty {
@@ -243,43 +210,6 @@ struct StatusDot: View {
         case .untrustedHost: "Host key needs review"
         case .disconnected: "Not connected"
         }
-    }
-}
-
-/// Shown above the account when a newer release exists.
-private struct UpdateBanner: View {
-    let release: UpdateChecker.Release
-    let updates: UpdateChecker
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Divider()
-            HStack(spacing: 8) {
-                Image(systemName: "arrow.down.circle.fill")
-                    .foregroundStyle(.tint)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Rackside \(release.version.description) is available")
-                        .lineLimit(1)
-                    Link("What is new", destination: release.notes)
-                        .font(.caption)
-                }
-                Spacer(minLength: 4)
-                Button("Download") { updates.openDownload() }
-                    .controlSize(.small)
-                Button {
-                    updates.skip()
-                } label: {
-                    Image(systemName: "xmark")
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("Skip this version")
-                .accessibilityLabel("Skip this version")
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-        }
-        .background(.bar)
     }
 }
 
