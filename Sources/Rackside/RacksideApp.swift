@@ -54,25 +54,13 @@ struct RacksideApp: App {
         }
 
         .commands {
-            CommandGroup(after: .appInfo) {
-                Button("Check for Updates…") { model.updates.check() }
-                    .disabled(!model.updates.available)
-                Toggle("Check Automatically", isOn: Binding(
-                    get: { model.updates.automatic },
-                    set: { model.updates.automatic = $0 }
-                ))
-                .disabled(!model.updates.available)
-            }
-            CommandGroup(replacing: .newItem) {
-                Button("New Server…") {
-                    NotificationCenter.default.post(name: .newServer, object: nil)
-                }
-                .keyboardShortcut("n")
-            }
+            AppCommands(model: model)
         }
     }
 }
 
 extension Notification.Name {
     static let newServer = Notification.Name("app.rackside.newServer")
+    static let editServer = Notification.Name("app.rackside.editServer")
+    static let deleteServer = Notification.Name("app.rackside.deleteServer")
 }

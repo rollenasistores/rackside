@@ -52,7 +52,8 @@ extension DetailTab {
         ("Access", [.terminal]),
     ]
 
-    /// Command-1 to Command-9, then Command-0, in the order the rail lists them.
+    /// Command-1 to Command-9, then Command-0, in the order the rail lists them. The View menu owns
+    /// these shortcuts; the rail only mentions them in its tooltips.
     var shortcut: KeyEquivalent? {
         let ordered = Self.groups.flatMap(\.tabs)
         guard let index = ordered.firstIndex(of: self), index < 10 else { return nil }
@@ -108,17 +109,8 @@ private struct SectionRail: View {
             selected ? AnyShapeStyle(.tint.opacity(0.16)) : AnyShapeStyle(.clear),
             in: RoundedRectangle(cornerRadius: 7)
         )
-        .modifier(OptionalShortcut(key: tab.shortcut))
         .help(tab.shortcut.map { "\(tab.title) (⌘\($0.character))" } ?? tab.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-private struct OptionalShortcut: ViewModifier {
-    let key: KeyEquivalent?
-
-    func body(content: Content) -> some View {
-        if let key { content.keyboardShortcut(key, modifiers: .command) } else { content }
     }
 }
 
@@ -177,7 +169,6 @@ private struct ConnectionCard<Actions: View>: View {
 struct ServerDetailView: View {
     let session: ServerSession
     let edit: () -> Void
-    @State private var tab = DetailTab.overview
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -259,10 +250,10 @@ struct ServerDetailView: View {
 
     private func connected(_ connection: SSHConnection) -> some View {
         HStack(spacing: 0) {
-            SectionRail(selection: $tab)
+            SectionRail(selection: Binding(get: { session.tab }, set: { session.tab = $0 }))
             Divider()
             Group {
-                switch tab {
+                switch session.tab {
                 case .overview: DashboardView(session: session)
                 case .processes: ProcessesView(connection: connection)
                 case .services: ServicesView(connection: connection)

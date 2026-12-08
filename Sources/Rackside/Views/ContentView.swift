@@ -117,6 +117,12 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .newServer)) { _ in
             addServer()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .editServer)) { _ in
+            editing = model.selectedSession?.server
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .deleteServer)) { _ in
+            deleting = model.selectedSession?.server
+        }
         .tint(.brand)
         .onChange(of: model.account.user) { model.enforceServerLimit() }
         .alert("Sign in to add more servers", isPresented: $showingLimit) {
@@ -221,6 +227,7 @@ struct StatusDot: View {
 
 /// The account, at the foot of the sidebar: who is signed in, or the way to sign in.
 private struct AccountBar: View {
+    @Environment(AppModel.self) private var model
     let account: AccountStore
 
     var body: some View {
@@ -240,13 +247,17 @@ private struct AccountBar: View {
                             NSWorkspace.shared.open(AccountService.webURL.appendingPathComponent("dashboard"))
                         }
                         Button("Sign Out") { account.signOut() }
+                        Divider()
+                        SettingsLink { Text("Settings…") }
+                        Button("About Rackside") { AboutWindow.show(model) }
+                        Button("Rackside Help") { HelpWindow.show() }
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)
                     .fixedSize()
-                    .help("Account")
+                    .help("Account, settings and about")
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Not signed in")
@@ -262,6 +273,11 @@ private struct AccountBar: View {
                             .controlSize(.small)
                             .help("Sign in on the Rackside website to remove the server limit")
                     }
+                    Button { AboutWindow.show(model) } label: {
+                        Image(systemName: "info.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("About Rackside")
                 }
             }
             .padding(.horizontal, 12)

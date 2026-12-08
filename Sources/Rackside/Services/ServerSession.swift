@@ -35,6 +35,10 @@ final class ServerSession: Identifiable {
 
     let terminals = TerminalStore()
 
+    /// The screen this server is showing. Kept here so the menu bar can change it, and so each
+    /// server comes back to the screen you left it on.
+    var tab = DetailTab.overview
+
     private var monitor: Task<Void, Never>?
     private var previousSample: (sample: StatsSample, date: Date)?
     private var nextPointID = 0
