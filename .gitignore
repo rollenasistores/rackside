@@ -7,3 +7,8 @@ xcuserdata/
 
 # Deployment secrets
 deploy/.env
+
+# The launch film is kept out of the repository.
+/video/
+/web/public/launch.mp4
+/web/public/launch-poster.jpg

@@ -455,30 +455,6 @@ export default function Home() {
           </dl>
         </section>
 
-        {/* The film */}
-        <Unit id="film" number="00" label="Fifty seconds">
-          <Lead
-            title="2:07 AM."
-            muted="Your server is on fire."
-            text="A runaway process found and quit, the service started again, and the logs back to normal."
-          />
-          <div className="px-5 py-8 sm:px-8 sm:py-10">
-            <video
-              controls
-              playsInline
-              preload="none"
-              poster="/launch-poster.jpg"
-              className="aspect-video w-full rounded-xl border border-line bg-surface"
-            >
-              <source src="/launch.mp4" type="video/mp4" />
-            </video>
-            <p className="mt-4 text-sm text-faint text-pretty">
-              The window in the film is an animation of the app&apos;s own screens, drawn so it could be timed to
-              the music. The screenshots further down are the app itself.
-            </p>
-          </div>
-        </Unit>
-
         {/* Screens */}
         <Unit id="screens" number="01" label="Every screen">
           <Lead
