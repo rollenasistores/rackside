@@ -54,5 +54,13 @@ sync
 hdiutil detach "$MOUNT" -quiet
 rm -f "$DMG"
 hdiutil convert "$WORK/rw.dmg" -quiet -format UDZO -imagekey zlib-level=9 -o "$DMG"
-codesign --sign - "$DMG" 2>/dev/null || true
+if [ -z "${SIGN_IDENTITY:-}" ]; then
+    SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -n 1)"
+    SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+fi
+if [ "$SIGN_IDENTITY" != "-" ]; then
+    codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"
+else
+    codesign --sign - "$DMG" 2>/dev/null || true
+fi
 echo "Built $DMG"

@@ -19,11 +19,29 @@ KEY="${SPARKLE_KEY_FILE:-$HOME/.config/rackside/sparkle_private_key}"
 
 export VERSION
 ./scripts/build-app.sh
-./scripts/build-dmg.sh
 
 ZIP="build/Rackside-$VERSION.zip"
 rm -f "$ZIP"
 ditto -c -k --sequesterRsrc --keepParent build/Rackside.app "$ZIP"
+
+# Notarize and staple when signed with a Developer ID certificate.
+NOTARY_PROFILE="${NOTARY_PROFILE:-rackside-notary}"
+if [ -z "${SKIP_NOTARIZE:-}" ] && codesign -dvv build/Rackside.app 2>&1 | grep -q "Authority=Developer ID Application:"; then
+    echo "Notarizing Rackside.app..."
+    xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait
+    xcrun stapler staple build/Rackside.app
+    # Re-zip the stapled app so Sparkle updates carry the stapled ticket.
+    rm -f "$ZIP"
+    ditto -c -k --sequesterRsrc --keepParent build/Rackside.app "$ZIP"
+fi
+
+./scripts/build-dmg.sh
+
+if [ -z "${SKIP_NOTARIZE:-}" ] && codesign -dvv build/Rackside.app 2>&1 | grep -q "Authority=Developer ID Application:"; then
+    echo "Notarizing Rackside.dmg..."
+    xcrun notarytool submit build/Rackside.dmg --keychain-profile "$NOTARY_PROFILE" --wait
+    xcrun stapler staple build/Rackside.dmg
+fi
 
 # Prints: sparkle:edSignature="..." length="..."
 SIGNATURE="$(.build/artifacts/sparkle/Sparkle/bin/sign_update --ed-key-file "$KEY" "$ZIP")"

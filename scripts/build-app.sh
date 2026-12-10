@@ -55,14 +55,24 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# Ad-hoc signatures, inside out. Without a Developer ID macOS asks once before opening the app;
-# updates are trusted through the key in SUPublicEDKey instead.
+# Sign inside out. Uses Developer ID Application if available (or $SIGN_IDENTITY),
+# falling back to ad-hoc signing for local development.
+if [ -z "${SIGN_IDENTITY:-}" ]; then
+    SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -n 1)"
+    SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+fi
+
+SIGN_FLAGS="--force --sign"
+if [ "$SIGN_IDENTITY" != "-" ]; then
+    SIGN_FLAGS="--force --options runtime --timestamp --sign"
+fi
+
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework/Versions/B"
-codesign --force --sign - "$SPARKLE/XPCServices/Installer.xpc"
-codesign --force --sign - --preserve-metadata=entitlements "$SPARKLE/XPCServices/Downloader.xpc"
-codesign --force --sign - "$SPARKLE/Autoupdate"
-codesign --force --sign - "$SPARKLE/Updater.app"
-codesign --force --sign - "$APP/Contents/Frameworks/Sparkle.framework"
-codesign --force --sign - "$APP"
+codesign $SIGN_FLAGS "$SIGN_IDENTITY" "$SPARKLE/XPCServices/Installer.xpc"
+codesign $SIGN_FLAGS "$SIGN_IDENTITY" --preserve-metadata=entitlements "$SPARKLE/XPCServices/Downloader.xpc"
+codesign $SIGN_FLAGS "$SIGN_IDENTITY" "$SPARKLE/Autoupdate"
+codesign $SIGN_FLAGS "$SIGN_IDENTITY" "$SPARKLE/Updater.app"
+codesign $SIGN_FLAGS "$SIGN_IDENTITY" "$APP/Contents/Frameworks/Sparkle.framework"
+codesign $SIGN_FLAGS "$SIGN_IDENTITY" "$APP"
 codesign --verify --deep --strict "$APP"
-echo "Built $APP"
+echo "Built $APP (signed with: $SIGN_IDENTITY)"
