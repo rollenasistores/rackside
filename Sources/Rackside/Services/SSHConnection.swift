@@ -441,7 +441,7 @@ final class SSHConnection: @unchecked Sendable {
         }
     }
 
-    private static let chunkSize = 32_000
+    private static let chunkSize = 64_000
 
     func readFile(_ path: String, limit: Int) async throws -> Data {
         let file = try await sftp().openFile(filePath: path, flags: .read)
@@ -583,11 +583,28 @@ final class SSHConnection: @unchecked Sendable {
             filePath: destination, flags: [.write, .create, .truncate], attributes: attributes
         )
         do {
+            // Pipeline up to 8 concurrent 128 KB SFTP write requests so high-RTT links saturate bandwidth.
+            let maxInFlight = 8
+            let uploadChunk = 128 * 1024
             var offset: UInt64 = 0
-            while let data = try handle.read(upToCount: 256 * 1024), !data.isEmpty {
-                try Task.checkCancellation()
-                try await remote.write(ByteBuffer(bytes: data), at: offset)
-                offset += UInt64(data.count)
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                func enqueueNext() throws -> Bool {
+                    guard let data = try handle.read(upToCount: uploadChunk), !data.isEmpty else { return false }
+                    let off = offset
+                    offset += UInt64(data.count)
+                    let buffer = ByteBuffer(bytes: data)
+                    group.addTask {
+                        try Task.checkCancellation()
+                        try await remote.write(buffer, at: off)
+                    }
+                    return true
+                }
+                for _ in 0..<maxInFlight {
+                    if !(try enqueueNext()) { break }
+                }
+                while try await group.next() != nil {
+                    _ = try enqueueNext()
+                }
             }
             // Creation permissions are cut down by the server's umask and ignored for existing files.
             if attributes.permissions != nil { try? await remote.setAttributes(to: attributes) }
