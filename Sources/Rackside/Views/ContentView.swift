@@ -7,6 +7,7 @@ struct ContentView: View {
     @State private var editing: Server?
     @State private var deleting: Server?
     @State private var showingLimit = false
+    @State private var showingPalette = false
 
     /// Opens the editor for a new server, or explains the limit when there is no room for one.
     private func addServer() {
@@ -101,6 +102,14 @@ struct ContentView: View {
                     description: Text("Choose a server in the sidebar to see how it is doing.")
                 )
             }
+        }
+        .sheet(isPresented: $showingPalette) {
+            CommandPaletteView()
+        }
+        .background {
+            Button("") { showingPalette = true }
+                .keyboardShortcut("k", modifiers: .command)
+                .hidden()
         }
         .sheet(item: $editing) { server in
             ServerEditor(server: server, isNew: !model.servers.contains { $0.id == server.id })

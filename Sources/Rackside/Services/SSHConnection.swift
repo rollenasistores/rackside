@@ -505,6 +505,9 @@ final class SSHConnection: @unchecked Sendable {
             let fd = handle.fileDescriptor
             let maxInFlight = 12
             var nextOffset: UInt64 = 0
+            var bytesDone: UInt64 = 0
+            let startedAt = Date()
+            var lastReport = Date.distantPast
             try await withThrowingTaskGroup(of: (UInt64, Data).self) { group in
                 func enqueueNext() {
                     guard nextOffset < totalSize else { return }
@@ -528,6 +531,15 @@ final class SSHConnection: @unchecked Sendable {
                                 if n < 0 { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
                                 written += n
                             }
+                        }
+                        bytesDone += UInt64(data.count)
+                        let now = Date()
+                        if now.timeIntervalSince(lastReport) >= 0.15 {
+                            lastReport = now
+                            let pct = min(100, Int((Double(bytesDone) / Double(totalSize)) * 100))
+                            let elapsed = max(0.05, now.timeIntervalSince(startedAt))
+                            let mbps = (Double(bytesDone) / 1_048_576.0) / elapsed
+                            progress(String(format: "%@ — %d%% (%.1f MB/s)", file.name, pct, mbps))
                         }
                     }
                     enqueueNext()
@@ -582,27 +594,42 @@ final class SSHConnection: @unchecked Sendable {
         let remote = try await sftp().openFile(
             filePath: destination, flags: [.write, .create, .truncate], attributes: attributes
         )
+        let totalSize = UInt64(max(0, (try? local.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0))
         do {
             // Pipeline up to 8 concurrent 128 KB SFTP write requests so high-RTT links saturate bandwidth.
             let maxInFlight = 8
             let uploadChunk = 128 * 1024
             var offset: UInt64 = 0
-            try await withThrowingTaskGroup(of: Void.self) { group in
+            var bytesDone: UInt64 = 0
+            let startedAt = Date()
+            var lastReport = Date.distantPast
+            try await withThrowingTaskGroup(of: Int.self) { group in
                 func enqueueNext() throws -> Bool {
                     guard let data = try handle.read(upToCount: uploadChunk), !data.isEmpty else { return false }
                     let off = offset
-                    offset += UInt64(data.count)
+                    let count = data.count
+                    offset += UInt64(count)
                     let buffer = ByteBuffer(bytes: data)
                     group.addTask {
                         try Task.checkCancellation()
                         try await remote.write(buffer, at: off)
+                        return count
                     }
                     return true
                 }
                 for _ in 0..<maxInFlight {
                     if !(try enqueueNext()) { break }
                 }
-                while try await group.next() != nil {
+                while let count = try await group.next() {
+                    bytesDone += UInt64(count)
+                    let now = Date()
+                    if totalSize > 0, now.timeIntervalSince(lastReport) >= 0.15 {
+                        lastReport = now
+                        let pct = min(100, Int((Double(bytesDone) / Double(totalSize)) * 100))
+                        let elapsed = max(0.05, now.timeIntervalSince(startedAt))
+                        let mbps = (Double(bytesDone) / 1_048_576.0) / elapsed
+                        progress(String(format: "%@ — %d%% (%.1f MB/s)", local.lastPathComponent, pct, mbps))
+                    }
                     _ = try enqueueNext()
                 }
             }
