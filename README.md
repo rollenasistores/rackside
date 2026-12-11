@@ -32,19 +32,9 @@ Nothing is installed on the server. Rackside logs in over SSH, runs ordinary com
 1. Download **Rackside.dmg** from the [latest release](https://github.com/rollenasistores/rackside/releases/latest) and open it.
 2. Drag Rackside to Applications, then open it from there.
 
-Rackside is not notarized by Apple yet, so macOS says it "could not verify" the download, and then the app, the first time you open each one. To allow it:
+Rackside is signed with a Developer ID certificate and notarized by Apple, so it opens cleanly with no Gatekeeper warning. Later versions install themselves from inside the app.
 
-1. In the warning, choose **Done**. Do not move the file to the Trash.
-2. Open **System Settings › Privacy & Security** and scroll down to **Security**.
-3. Next to "Rackside was blocked", choose **Open Anyway** and enter your password.
-
-Or run this in Terminal before you open the download, and macOS will not ask at all:
-
-```sh
-xattr -d com.apple.quarantine ~/Downloads/Rackside.dmg
-```
-
-You only do this once. Later versions install themselves from inside the app.
+👉 **New to Rackside?** Read the [User Guide & Tutorials](docs/GUIDE.md) for a step-by-step walkthrough.
 
 ### With Homebrew
 
