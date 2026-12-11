@@ -61,6 +61,13 @@ struct CommandPaletteView: View {
         }
     }
 
+    private var connectedSessions: [(server: Server, session: ServerSession)] {
+        model.servers.compactMap { server in
+            let s = model.session(for: server)
+            return s.connection != nil ? (server, s) : nil
+        }
+    }
+
     private var activeSession: ServerSession? {
         guard let id = model.selection, let server = model.servers.first(where: { $0.id == id }) else { return nil }
         return model.session(for: server)
@@ -182,6 +189,11 @@ struct CommandPaletteView: View {
                                         .buttonStyle(.bordered)
                                         .controlSize(.small)
                                         .disabled(activeSession?.connection == nil)
+                                    if connectedSessions.count > 1 {
+                                        Button("All (\(connectedSessions.count))") { runSnippetOnAll(snippet) }
+                                            .buttonStyle(.bordered)
+                                            .controlSize(.small)
+                                    }
                                     Button(role: .destructive) {
                                         snippets.removeAll { $0.id == snippet.id }
                                         saveSnippets()
@@ -198,6 +210,39 @@ struct CommandPaletteView: View {
             }
         }
         .frame(width: 560, height: 420)
+    }
+
+    private func runSnippetOnAll(_ snippet: CommandSnippet) {
+        let targets = connectedSessions
+        guard !targets.isEmpty else { return }
+        runningTitle = "\(snippet.name) (All \(targets.count) servers)"
+        runningOutput = "Running `\(snippet.command)` on \(targets.count) servers…"
+        isRunning = true
+        Task {
+            let results = await withTaskGroup(of: (String, String).self) { group in
+                for (server, session) in targets {
+                    guard let conn = session.connection else { continue }
+                    let name = server.displayName
+                    group.addTask {
+                        do {
+                            let res = try await conn.run(snippet.command)
+                            let text = res.stdout.isEmpty ? res.stderr : res.stdout
+                            return (name, text.isEmpty ? "(no output)" : text)
+                        } catch {
+                            return (name, "Error: \(error.localizedDescription)")
+                        }
+                    }
+                }
+                var collected: [(String, String)] = []
+                for await item in group { collected.append(item) }
+                return collected.sorted { $0.0 < $1.0 }
+            }
+            let combined = results.map { "=== \($0.0) ===\n\($0.1)" }.joined(separator: "\n\n")
+            await MainActor.run {
+                runningOutput = combined
+                isRunning = false
+            }
+        }
     }
 
     private func runSnippet(_ snippet: CommandSnippet) {

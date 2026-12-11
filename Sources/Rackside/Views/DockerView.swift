@@ -3,6 +3,7 @@ import SwiftUI
 
 struct DockerView: View {
     let connection: SSHConnection
+    let server: Server
 
     private enum Section: String, CaseIterable, Identifiable {
         case containers = "Containers", images = "Images", volumes = "Volumes", networks = "Networks"
@@ -174,6 +175,23 @@ struct DockerView: View {
     @ViewBuilder
     private func containerMenu(_ container: DockerContainer) -> some View {
         if container.isRunning {
+            Button("Open Shell in Terminal") {
+                let s = server
+                let keyArg: String
+                if s.auth == .privateKey, !s.keyPath.isEmpty {
+                    keyArg = " -i '\((s.keyPath as NSString).expandingTildeInPath)'"
+                } else {
+                    keyArg = ""
+                }
+                let cmd = "ssh -t -p \(s.port)\(keyArg) '\(s.username)@\(s.host)' 'docker exec -it \(container.id) /bin/sh'"
+                let proc = Process()
+                proc.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+                proc.arguments = [
+                    "-e", "tell application \"Terminal\" to do script \"\(cmd)\"",
+                    "-e", "tell application \"Terminal\" to activate",
+                ]
+                try? proc.run()
+            }
             Button("Restart") { act(.restart, on: container) }
             Button("Stop") { act(.stop, on: container) }
         } else {

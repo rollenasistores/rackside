@@ -2,7 +2,7 @@ import RacksideCore
 import SwiftUI
 
 enum DetailTab: String, CaseIterable, Identifiable {
-    case overview, processes, services, docker, files, terminal, logs, ports, cron, users, packages, firewall, certificates
+    case overview, processes, services, docker, files, terminal, tunnels, logs, ports, cron, users, packages, firewall, certificates
 
     var id: String { rawValue }
 
@@ -14,6 +14,7 @@ enum DetailTab: String, CaseIterable, Identifiable {
         case .docker: "Docker"
         case .files: "Files"
         case .terminal: "Terminal"
+        case .tunnels: "Tunnels"
         case .logs: "Logs"
         case .ports: "Ports"
         case .cron: "Cron Jobs"
@@ -32,6 +33,7 @@ enum DetailTab: String, CaseIterable, Identifiable {
         case .docker: "shippingbox"
         case .files: "folder"
         case .terminal: "terminal"
+        case .tunnels: "point.3.connected.trianglepath.dotted"
         case .logs: "text.alignleft"
         case .ports: "network"
         case .cron: "clock.arrow.circlepath"
@@ -49,7 +51,7 @@ extension DetailTab {
         ("Monitor", [.overview, .processes, .services, .logs, .ports]),
         ("Manage", [.docker, .files, .cron, .users, .packages]),
         ("Secure", [.firewall, .certificates]),
-        ("Access", [.terminal]),
+        ("Access", [.terminal, .tunnels]),
     ]
 
     /// Command-1 to Command-9, then Command-0, in the order the rail lists them. The View menu owns
@@ -257,9 +259,10 @@ struct ServerDetailView: View {
                 case .overview: DashboardView(session: session)
                 case .processes: ProcessesView(connection: connection)
                 case .services: ServicesView(connection: connection)
-                case .docker: DockerView(connection: connection)
+                case .docker: DockerView(connection: connection, server: session.server)
                 case .files: FilesView(connection: connection)
                 case .terminal: TerminalPane(session: session)
+                case .tunnels: TunnelsView(session: session)
                 case .logs: LogsView(connection: connection)
                 case .ports: PortsView(connection: connection)
                 case .firewall: FirewallView(connection: connection)
