@@ -498,13 +498,50 @@ final class SSHConnection: @unchecked Sendable {
         defer { try? handle.close() }
         let remote = try await sftp().openFile(filePath: file.path, flags: .read)
         defer { Task { try? await remote.close() } }
-        var offset: UInt64 = 0
-        while true {
-            try Task.checkCancellation()
-            let chunk = try await remote.read(from: offset, length: UInt32(Self.chunkSize))
-            if chunk.readableBytes == 0 { break }
-            try handle.write(contentsOf: Data(chunk.readableBytesView))
-            offset += UInt64(chunk.readableBytes)
+        let totalSize = UInt64(max(0, file.size))
+        let chunkLen = UInt64(Self.chunkSize)
+        if totalSize > chunkLen {
+            // Pipeline up to 12 concurrent SFTP read requests so high-RTT links saturate bandwidth.
+            let fd = handle.fileDescriptor
+            let maxInFlight = 12
+            var nextOffset: UInt64 = 0
+            try await withThrowingTaskGroup(of: (UInt64, Data).self) { group in
+                func enqueueNext() {
+                    guard nextOffset < totalSize else { return }
+                    let off = nextOffset
+                    let len = UInt32(min(chunkLen, totalSize - off))
+                    nextOffset += UInt64(len)
+                    group.addTask {
+                        try Task.checkCancellation()
+                        let chunk = try await remote.read(from: off, length: len)
+                        return (off, Data(chunk.readableBytesView))
+                    }
+                }
+                for _ in 0..<maxInFlight { enqueueNext() }
+                while let (off, data) = try await group.next() {
+                    if !data.isEmpty {
+                        try data.withUnsafeBytes { raw in
+                            guard let base = raw.baseAddress else { return }
+                            var written = 0
+                            while written < data.count {
+                                let n = pwrite(fd, base.advanced(by: written), data.count - written, off_t(off) + off_t(written))
+                                if n < 0 { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+                                written += n
+                            }
+                        }
+                    }
+                    enqueueNext()
+                }
+            }
+        } else {
+            var offset: UInt64 = 0
+            while true {
+                try Task.checkCancellation()
+                let chunk = try await remote.read(from: offset, length: UInt32(Self.chunkSize))
+                if chunk.readableBytes == 0 { break }
+                try handle.write(contentsOf: Data(chunk.readableBytesView))
+                offset += UInt64(chunk.readableBytes)
+            }
         }
         Self.applyPermissions(file.permissions, to: destination)
     }
