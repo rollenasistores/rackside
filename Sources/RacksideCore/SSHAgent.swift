@@ -69,6 +69,7 @@ public enum SSHAgentWire {
 
     public static func identitiesRequest() -> Data { Data([requestIdentities]) }
 
+    /// - Parameter flags: 4 asks for an RSA signature with SHA-512 in place of SHA-1.
     public static func signRequest(blob: Data, data: Data, flags: UInt32 = 0) -> Data {
         var flags = flags.bigEndian
         return Data([signRequest]) + string(blob) + string(data) + Data(bytes: &flags, count: 4)
@@ -158,8 +159,8 @@ public struct SSHAgent: Sendable {
         try SSHAgentWire.parseIdentities(try exchange(SSHAgentWire.identitiesRequest()))
     }
 
-    public func sign(_ data: Data, with identity: SSHAgentIdentity) throws -> SSHAgentSignature {
-        try SSHAgentWire.parseSignature(try exchange(SSHAgentWire.signRequest(blob: identity.blob, data: data)))
+    public func sign(_ data: Data, with identity: SSHAgentIdentity, flags: UInt32 = 0) throws -> SSHAgentSignature {
+        try SSHAgentWire.parseSignature(try exchange(SSHAgentWire.signRequest(blob: identity.blob, data: data, flags: flags)))
     }
 
     /// Sends one message and waits for its answer. The wait is long because an agent may

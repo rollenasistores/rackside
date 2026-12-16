@@ -125,7 +125,7 @@ Server limits are set with `RACKSIDE_GUEST_SERVER_LIMIT` and `RACKSIDE_ACCOUNT_S
 
 ## Known limits
 
-- Private key files must be in OpenSSH format (`-----BEGIN OPENSSH PRIVATE KEY-----`). RSA login, from a file or an agent, can be refused by servers that have disabled the old `ssh-rsa` signature; use Ed25519 or ECDSA.
+- Private key files must be in OpenSSH format (`-----BEGIN OPENSSH PRIVATE KEY-----`) or PuTTY format (`.ppk`, versions 2 and 3). Older PEM files (`-----BEGIN RSA PRIVATE KEY-----`) need converting first with `ssh-keygen -p -f <file>`. RSA keys sign with `rsa-sha2-512`; if the server refuses that, Rackside tries the old `ssh-rsa` signature once on a second connection.
 - With an SSH agent, the first `IdentityAgent` in `~/.ssh/config` is used whatever host it is listed under, then `SSH_AUTH_SOCK`. Up to five of the agent's keys are tried, each on its own connection. Agent sign-in is tested against OpenSSH's `ssh-agent`; other agents speak the same protocol but are not covered by tests. Certificates and FIDO keys in an agent are skipped.
 - From `~/.ssh/config`, only `HostName`, `User`, `Port`, `IdentityFile` and `ProxyJump` are read, and only when you import a host into a new server. `Include` and `Match` are not followed.
 - A failed connection attempt is only closed by the server when its login grace time ends. Many failed attempts in a row can make sshd refuse new connections for a couple of minutes.
@@ -173,7 +173,7 @@ swift test
 docker rm -f rackside-test-server
 ```
 
-More tests run when their variables are set: `RACKSIDE_TEST_KEYS_DIR` (a folder with `id_ecdsa256`, `id_ecdsa384`, `id_ecdsa521` and `id_ecdsa_enc`, authorised for root, for ECDSA keys and jump hosts), `RACKSIDE_TEST_DNF_PORT` (an sshd on a DNF distribution that accepts the test key for root), and `RACKSIDE_ACCOUNT_LIVE=1` with `RACKSIDE_WEB_URL` and `RACKSIDE_ENTITLEMENT_KEY` (a running website and API and its public key, for sign-in).
+More tests run when their variables are set: `RACKSIDE_TEST_KEYS_DIR` (a folder with `id_ecdsa256`, `id_ecdsa384`, `id_ecdsa521` and `id_ecdsa_enc`, authorised for root, for ECDSA keys and jump hosts), `RACKSIDE_TEST_PPK_DIR` (a folder of RSA and `.ppk` keys authorised for root, passphrase `secret pass` where the name contains `enc` or `argon2`), `RACKSIDE_TEST_DNF_PORT` (an sshd on a DNF distribution that accepts the test key for root), and `RACKSIDE_ACCOUNT_LIVE=1` with `RACKSIDE_WEB_URL` and `RACKSIDE_ENTITLEMENT_KEY` (a running website and API and its public key, for sign-in).
 
 The API has its own tests: `cd backend && php artisan test`.
 

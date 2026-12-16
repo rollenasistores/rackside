@@ -23,7 +23,7 @@ brew install --cask rollenasistores/rackside/rackside
 1. Click **+** (or press `⌘N`) to add a server.
 2. **Import from `~/.ssh/config`:** Pick an existing host alias to auto-fill hostname, user, port, key path, and `ProxyJump` jump host.
 3. **Choose authentication:**
-   - **SSH Key** (Ed25519, ECDSA, or RSA in OpenSSH format — passphrases are stored securely in macOS Keychain).
+   - **SSH Key** (Ed25519, ECDSA, or RSA in OpenSSH or PuTTY `.ppk` format — passphrases are stored securely in macOS Keychain).
    - **SSH Agent** (system `ssh-agent` or 1Password via `IdentityAgent`).
    - **Password** (stored in macOS Keychain).
 4. On first connection, verify and accept the server's **SHA-256 host key fingerprint**.

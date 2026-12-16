@@ -27,6 +27,7 @@ enum SSHConnectionError: LocalizedError {
     case noKeyFound
     case keyUnreadable(path: String)
     case unsupportedKey(String)
+    case needsPassphrase
     case wrongPassphrase
     case agentKeysRejected(Int)
     case sudoNeedsPassword
@@ -41,6 +42,7 @@ enum SSHConnectionError: LocalizedError {
         case .noKeyFound: "No private key was found. Choose a key file, or create one with ssh-keygen -t ed25519."
         case .keyUnreadable(let path): "The private key at \(path) could not be read."
         case .unsupportedKey(let detail): detail
+        case .needsPassphrase: "This private key has a passphrase. Choose Edit and enter it."
         case .wrongPassphrase: "The private key could not be decrypted. Check the passphrase."
         case .agentKeysRejected(let count):
             count == 1
@@ -121,10 +123,11 @@ final class SSHConnection: @unchecked Sendable {
         trustedHostKey: String?,
         through jump: SSHConnection? = nil
     ) async throws -> SSHConnection {
-        // An agent can hold several keys. Each is tried on its own connection.
-        let methods = server.auth == .agent
+        // An agent can hold several keys, and RSA has an old and a new signature.
+        // Each is tried on its own connection.
+        let (methods, agentKeys) = server.auth == .agent
             ? try AgentAuthentication.methods(for: server)
-            : [try authenticationMethod(for: server, password: password, passphrase: passphrase)]
+            : (try authenticationMethods(for: server, password: password, passphrase: passphrase), 0)
         var checker = HostKeyChecker(trusted: trustedHostKey)
         do {
             var opened: SSHClient?
@@ -150,12 +153,14 @@ final class SSHConnection: @unchecked Sendable {
                         )
                     }
                     break
-                } catch SSHClientError.allAuthenticationOptionsFailed where server.auth == .agent {
-                    // This key was refused; the next one may not be.
-                    if index == methods.count - 1 { throw SSHConnectionError.agentKeysRejected(methods.count) }
+                } catch SSHClientError.allAuthenticationOptionsFailed {
+                    // This was refused; the next one may not be.
+                    if index < methods.count - 1 { continue }
+                    if server.auth == .agent { throw SSHConnectionError.agentKeysRejected(agentKeys) }
+                    throw SSHClientError.allAuthenticationOptionsFailed
                 }
             }
-            guard let client = opened else { throw SSHConnectionError.agentKeysRejected(methods.count) }
+            guard let client = opened else { throw SSHClientError.allAuthenticationOptionsFailed }
             return SSHConnection(
                 server: server,
                 client: client,
@@ -177,14 +182,14 @@ final class SSHConnection: @unchecked Sendable {
 
     static let defaultKeyPaths = ["~/.ssh/id_ed25519", "~/.ssh/id_rsa"]
 
-    private static func authenticationMethod(
+    private static func authenticationMethods(
         for server: Server,
         password: String?,
         passphrase: String?
-    ) throws -> SSHAuthenticationMethod {
+    ) throws -> [SSHAuthenticationMethod] {
         switch server.auth {
         case .password:
-            return .passwordBased(username: server.username, password: password ?? "")
+            return [.passwordBased(username: server.username, password: password ?? "")]
 
         case .agent:
             // Handled before this is called: an agent offers several keys, not one.
@@ -197,44 +202,23 @@ final class SSHConnection: @unchecked Sendable {
                 if server.keyPath.isEmpty { throw SSHConnectionError.noKeyFound }
                 throw SSHConnectionError.keyUnreadable(path: server.keyPath)
             }
-            guard let text = try? String(contentsOfFile: path, encoding: .utf8) else {
+            guard let file = FileManager.default.contents(atPath: path) else {
                 throw SSHConnectionError.keyUnreadable(path: path)
             }
-            let keyType: SSHKeyType
             do {
-                keyType = try SSHKeyDetection.detectPrivateKeyType(from: text)
-            } catch {
-                throw SSHConnectionError.unsupportedKey(
-                    "This key is not in OpenSSH format. Convert it with: ssh-keygen -p -f \(path)"
-                )
-            }
-            let decryptionKey = (passphrase?.isEmpty == false) ? Data(passphrase!.utf8) : nil
-            do {
-                if keyType == .ed25519 {
-                    return .ed25519(
-                        username: server.username,
-                        privateKey: try .init(sshEd25519: text, decryptionKey: decryptionKey)
-                    )
-                }
-                if keyType == .rsa {
-                    return .rsa(
-                        username: server.username,
-                        privateKey: try .init(sshRsa: text, decryptionKey: decryptionKey)
-                    )
-                }
-                switch try OpenSSHECDSAKey.parse(text, passphrase: passphrase) {
-                case .p256(let key): return .p256(username: server.username, privateKey: key)
-                case .p384(let key): return .p384(username: server.username, privateKey: key)
-                case .p521(let key): return .p521(username: server.username, privateKey: key)
-                }
-            } catch OpenSSHECDSAKey.ParseError.unsupportedCipher(let cipher) {
-                throw SSHConnectionError.unsupportedKey(
-                    "This key is encrypted with \(cipher), which is not supported. Re-encrypt it with: ssh-keygen -p -f \(path)"
-                )
-            } catch OpenSSHECDSAKey.ParseError.malformed, OpenSSHECDSAKey.ParseError.notECDSA {
-                throw SSHConnectionError.unsupportedKey("The private key at \(path) could not be understood.")
-            } catch {
+                return try KeyFileAuthentication.methods(file, username: server.username, passphrase: passphrase)
+            } catch PrivateKeyError.needsPassphrase {
+                throw SSHConnectionError.needsPassphrase
+            } catch PrivateKeyError.wrongPassphrase {
                 throw SSHConnectionError.wrongPassphrase
+            } catch PrivateKeyError.unsupportedCipher(let cipher) {
+                throw SSHConnectionError.unsupportedKey("This key is encrypted with \(cipher), which is not supported.")
+            } catch PrivateKeyError.unsupportedType(let type) {
+                throw SSHConnectionError.unsupportedKey(
+                    "This kind of key is not supported: \(type). Use an Ed25519, ECDSA or RSA key in OpenSSH or PuTTY format."
+                )
+            } catch {
+                throw SSHConnectionError.unsupportedKey("The private key at \(path) could not be understood.")
             }
         }
     }

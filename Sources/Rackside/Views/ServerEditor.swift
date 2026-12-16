@@ -112,7 +112,7 @@ struct ServerEditor: View {
                             Button("Choose…", action: chooseKey)
                         }
                         SecureField("Passphrase", text: $passphrase, prompt: Text("Only if the key has one"))
-                        Text("Ed25519, ECDSA and RSA keys in OpenSSH format are supported. Leave the path empty to use your default key.")
+                        Text("Ed25519, ECDSA and RSA keys in OpenSSH or PuTTY (.ppk) format are supported. Leave the path empty to use your default key.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     case .agent:

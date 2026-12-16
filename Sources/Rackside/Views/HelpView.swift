@@ -65,7 +65,7 @@ private extension HelpTopic {
             [
                 .points([
                     ("Password", "Kept in the macOS Keychain, never in a file. It is also used to answer sudo on that server."),
-                    ("SSH key", "Give the path to the private key, or leave it empty to use your default key. Ed25519, ECDSA and RSA keys in OpenSSH format work. A passphrase, if the key has one, goes in the editor and is kept in the Keychain."),
+                    ("SSH key", "Give the path to the private key, or leave it empty to use your default key. Ed25519, ECDSA and RSA keys in OpenSSH or PuTTY (.ppk) format work. A passphrase, if the key has one, goes in the editor and is kept in the Keychain."),
                     ("SSH agent", "Uses the keys your agent already holds, including 1Password and Secretive. Rackside reads IdentityAgent from your SSH config, then SSH_AUTH_SOCK."),
                     ("Jump host", "If a server is only reachable through another one, save the other one first, then pick it under Connect through in the editor."),
                 ]),
